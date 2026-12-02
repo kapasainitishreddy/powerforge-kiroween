@@ -22,3 +22,14 @@ export function selectReplay(db,id){
  try{stmt.bind([id]);if(!stmt.step())throw Error('Experiment not found');r=stmt.getAsObject();}finally{stmt.free();}
  r.replay=JSON.parse(r.replay);verifyExperiment(r);return r.replay;
 }
+/** Read the actual stored summary and ordered action trace with bound parameters. */
+export function readStoredEvidence(db,id){
+ if(typeof id!=='string'||id.length>150)throw Error('Invalid experiment id');
+ const stmt=db.prepare('SELECT id,formA,formB,arena,foe,policy,result,hp,enemyHp,energy,turns,replay FROM experiments WHERE id = ?');
+ let summary;
+ try{stmt.bind([id]);if(!stmt.step())throw Error('Experiment not found');summary=stmt.getAsObject();}finally{stmt.free();}
+ const steps=db.prepare('SELECT step,action,hp,energy,enemyHp FROM actions WHERE experiment_id = ? ORDER BY step ASC');
+ const trace=[];
+ try{steps.bind([id]);while(steps.step())trace.push(steps.getAsObject());}finally{steps.free();}
+ return {summary,trace};
+}

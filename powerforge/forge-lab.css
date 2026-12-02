@@ -3,3 +3,4 @@ body[data-product="powerforge"] .topbar,body[data-product="powerforge"] .product
 
 /* Keep the lab header readable without changing light command/menu surfaces. */
 body[data-product="powerforge"] .topbar .ux-menu-toggle{color:#b9c7cb}
+.lab-evidence{margin-top:18px;padding:18px;border:1px solid #70848b;border-radius:12px;background:#101d22}.lab-evidence h3{margin:0 0 8px;font-size:17px}.lab-evidence .evidence-status{font-weight:600;line-height:1.55}.lab-evidence .evidence-status.good{color:#adcfc2}.lab-evidence .evidence-status.bad{color:#ffb4a2}.lab-evidence table{margin-top:12px}.lab-evidence td:first-child{font-weight:600;width:22%}

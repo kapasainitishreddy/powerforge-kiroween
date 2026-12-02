@@ -1,4 +1,5 @@
-import {createLabDatabase,populateLab,queryLab,selectReplay} from './forge-lab-db.js';
+import {createLabDatabase,populateLab,queryLab,selectReplay,readStoredEvidence} from './forge-lab-db.js';
+import {inspectEvidence} from './forge-lab-model.js';
 let db=null;
 self.onmessage=async ({data})=>{
  try{
@@ -14,6 +15,7 @@ self.onmessage=async ({data})=>{
    if(!db)throw Error('Build the complete experiment matrix first');
    if(data.type==='query')self.postMessage({type:'results',...queryLab(db,data.filters)});
    else if(data.type==='replay')self.postMessage({type:'replay',replay:selectReplay(db,data.id),intent:data.intent});
+   else if(data.type==='inspect'){const {summary,trace}=readStoredEvidence(db,data.id);self.postMessage({type:'inspect',...inspectEvidence(summary,trace)});}
    else if(data.type==='export'){const bytes=db.export();self.postMessage({type:'export',bytes},[bytes.buffer]);}
    else throw Error('Unknown command');
   }
