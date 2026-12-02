@@ -24,6 +24,9 @@ for(const c of cases){
   if(c.mode==='id'){
    const bad=refs.filter(id=>id.startsWith('#'));
    assert.deepEqual(bad,[],c.js+' uses getElementById; references must be bare IDs, not '+bad.join(', '));
+  }else{
+   const bare=[...code.matchAll(/\$\('([^']+)'\)/g)].map(m=>m[1]).filter(x=>!x.startsWith('#')&&!x.startsWith('.')&&!x.startsWith('['));
+   assert.deepEqual(bare,[],c.js+' uses querySelector; ID references need a leading #: '+bare.join(', '));
   }
   const missing=refs.filter(id=>!id.startsWith('#')&&!ids.has(id)&&!c.dynamic?.has(id));
   assert.deepEqual(missing,[],c.js+' references IDs missing from '+c.html+': '+missing.join(', '));
@@ -49,8 +52,19 @@ test('the Forge Lab challenge controls are wired before the worker starts',()=>{
 
 test('the offline cache version changes so the corrected Forge Lab module is re-fetched',()=>{
  const sw=readFileSync('service-worker.js','utf8');
- assert.ok(sw.includes('powerforge-bell-inquest-v1'));
+ assert.ok(sw.includes('powerforge-bell-inquest-selector-v1'));
  assert.ok(sw.includes('"powerforge/forge-lab-ui.js"'));
  assert.ok(sw.includes('"powerforge/forge-lab.html"'));
  assert.ok(sw.includes('"powerforge/bell-inquest.js"'));
 });
+
+test('Forge Tales Bell Inquest selectors use querySelector IDs',()=>{
+ const js=readFileSync('powerforge/tales-ui.js','utf8');
+ const html=readFileSync('powerforge/tales.html','utf8');
+ for(const id of ['inquestPanel','inquestCompare','inquestReceipt','inquestStatus','inquestResult']){
+  assert.ok(html.includes(`id="${id}"`),'tales.html has #'+id);
+  assert.ok(js.includes(`$('#${id}')`),'tales-ui.js selects #'+id+' with querySelector');
+  assert.ok(!js.includes(`$('${id}')`),'tales-ui.js must not pass bare '+id+' to querySelector');
+ }
+});
+

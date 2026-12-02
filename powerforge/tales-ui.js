@@ -28,14 +28,14 @@ function push(input) {
   render();
 }
 function renderInquest(){
- const panel=$('inquestPanel');
+ const panel=$('#inquestPanel');
  const inquest=inquestFromTaleRecord(tale,record);
  if(inquest.hidden){panel.hidden=true;return;}
  panel.hidden=false;
- $('inquestCompare').disabled=!inquest.available;
- $('inquestReceipt').hidden=true;
- $('inquestResult').replaceChildren();
- $('inquestStatus').textContent=inquest.available?'The same first Guard can be heard twice. Compare when ready.':inquest.reason;
+ $('#inquestCompare').disabled=!inquest.available;
+ $('#inquestReceipt').hidden=true;
+ $('#inquestResult').replaceChildren();
+ $('#inquestStatus').textContent=inquest.available?'The same first Guard can be heard twice. Compare when ready.':inquest.reason;
 }
 function render() {
   const p = tale.passages[state.passage], s = state;
@@ -119,9 +119,9 @@ $('#taleChronicle').addEventListener('click', () => {
 $('#inquestCompare').addEventListener('click', () => {
   const inquest=inquestFromTaleRecord(tale,record);
   if(!inquest.available){
-    $('inquestStatus').textContent=inquest.reason;
-    $('inquestReceipt').hidden=true;
-    $('inquestResult').replaceChildren();
+    $('#inquestStatus').textContent=inquest.reason;
+    $('#inquestReceipt').hidden=true;
+    $('#inquestResult').replaceChildren();
     return;
   }
   const loadout=`${getForm(inquest.config.formA).name} × ${getForm(inquest.config.formB).name}`;
@@ -129,12 +129,12 @@ $('#inquestCompare').addEventListener('click', () => {
     {label:'With validated conclusion',grant:inquest.wardGrant,...inquest.withEvidence},
     {label:'Without conclusion',grant:0,...inquest.withoutEvidence}
   ];
-  $('inquestResult').innerHTML=`<div class="inquest-delta"><div><span>Ward grant</span><strong>+${inquest.wardGrant} shield</strong></div><div><span>Post-strike shield</span><strong>${inquest.withEvidence.shield} vs ${inquest.withoutEvidence.shield}</strong></div><div><span>Post-strike health</span><strong>${inquest.withEvidence.hp} vs ${inquest.withoutEvidence.hp}</strong></div></div>
+  $('#inquestResult').innerHTML=`<div class="inquest-delta"><div><span>Ward grant</span><strong>+${inquest.wardGrant} shield</strong></div><div><span>Post-strike shield</span><strong>${inquest.withEvidence.shield} vs ${inquest.withoutEvidence.shield}</strong></div><div><span>Post-strike health</span><strong>${inquest.withEvidence.hp} vs ${inquest.withoutEvidence.hp}</strong></div></div>
    <div class="lab-table-wrap"><table class="inquest-table"><caption>Same ${escapeHtml(loadout)} in ${escapeHtml(inquest.config.arena)} against ${escapeHtml(getFoe(inquest.config.foe).name)}; actions ${inquest.actions.map(escapeHtml).join(', ')} through turn ${inquest.turn}.</caption><thead><tr><th scope="col">Testimony</th><th scope="col">Ward grant</th><th scope="col">Post-strike shield</th><th scope="col">Post-strike health</th><th scope="col">Energy</th><th scope="col">Foe health</th><th scope="col">Outcome</th></tr></thead><tbody>${rows.map(r=>`<tr><th scope="row">${r.label}</th><td>${r.grant?'+'+r.grant+' shield':'none'}</td><td>${r.shield}</td><td>${r.hp} / ${r.maxHp}</td><td>${r.mana}</td><td>${r.enemyHp} / ${r.enemyMax}</td><td>${escapeHtml(r.status)}</td></tr>`).join('')}</tbody></table></div>
    <p>Post-strike difference: shield ${inquest.delta.shield>=0?'+':''}${inquest.delta.shield}, health ${inquest.delta.hp>=0?'+':''}${inquest.delta.hp}. The +${inquest.wardGrant} is the ward grant before the strike; it is not the post-strike shield.</p>
    <p class="muted">Evidence ${inquest.evidenceIds.join(', ')} · affected turn ${inquest.turn} · action ${inquest.guardIndex+1} of the paired prefix.</p>`;
-  $('inquestReceipt').hidden=false;
-  $('inquestStatus').textContent='Paired replay verified: identical loadout and actions, two testimonies.';
+  $('#inquestReceipt').hidden=false;
+  $('#inquestStatus').textContent='Paired replay verified: identical loadout and actions, two testimonies.';
 });
 
 $('#inquestReceipt').addEventListener('click', () => {
