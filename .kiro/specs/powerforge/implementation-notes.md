@@ -1,0 +1,26 @@
+# PowerForge implementation notes (post-baseline)
+
+This file records actual implementation decisions for the three features added on `feature/chronicle-studio`. It is not a spec-to-code generation claim and does not rewrite the author-prepared requirements, design or handoff tasks.
+
+## Evidence changes the fight
+- `powerforge/case-effect.js` derives one fixed effect from the real stage-2 case (`EV-05/06/07`) via `loadLog`, and rejects unknown fields, edited evidence text and absolute values. No user-authored evidence or effect editor exists.
+- `powerforge/model.js` applies the validated 12-shield bonus to the first Guard only, with `evidenceWardUsed` in deterministic state.
+- `powerforge/tales.js` allows the effect only on the Mirror Warden/crypt fight, embeds it in the `pair` step, and re-validates it on replay.
+- `powerforge/chronicle.js` adds `chronicleTale`, which replays the story and fights and cites exact evidence rows and the ward turn.
+- UI: `case.html`/`case-ui.js` expose the conclusion; `tales.html`/`tales-ui.js` offer the validated checkbox and export the chronicle.
+
+## Playable balance experiments
+- `powerforge/forge-lab-model.js` adds `validateChallenge`, `challengeQuery` and `evaluateChallenge`: bounded structured inputs, four bound scenario parameters, controlled policy comparison, explicit pass/fail/reasons/limits.
+- `powerforge/forge-lab-db.js` adds `challengeRows`; `forge-lab-worker.js` runs it against the existing SQLite matrix. Opening uses `selectReplay` and strict verification; the Fork action opens the same replay at `#forkBlock`.
+- UI: `forge-lab.html`/`forge-lab-ui.js` add the challenge form, table, failure states and open/fork actions.
+
+## Expedition comics
+- `powerforge/expedition-comic.js` calls `replayExpedition` first, captures all planned encounters and per-turn states, records rest/press choices with `carryAfter`, and marks unreached legs.
+- The HTML exporter uses direct row renderers and array joins, with explicit escaping, after nested template literals caused parser failures. It embeds the inert expedition JSON and retains art/source attribution offline.
+- UI: `index.html`/`app.js` add the expedition comic, recorded-turn jump and offline export.
+
+## Verification and limits
+- Focused tests: `tests/powerforge-case-effect.test.mjs`, `tests/powerforge-challenge.test.mjs`, `tests/powerforge-expedition-comic.test.mjs`; full fixture `tests/fixtures/expedition-full.json`.
+- Browser acceptance: `tests/powerforge-acceptance.browser.cjs` (Playwright; env/base URL documented in `docs/FEATURE_WALKTHROUGHS.md`). The Kiro sandbox Chromium launch crashed (crashpad/SIGTRAP), so no real-browser pass is claimed here; Codex will run it locally.
+- `npm test` 180 passing; `npm run build` passes; 73 cached assets serve with 0 failures; `node --check` passes on all new modules and the browser script.
+- Research: MDA and PROV-DM informed design concepts only; no code or prose reused. Direct full-text fetches returned 403. sql.js remains MIT and SQLite public domain; no new dependency.
