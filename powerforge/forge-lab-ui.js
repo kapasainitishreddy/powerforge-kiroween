@@ -5,8 +5,8 @@ const $=id=>document.getElementById(id),controls=['queryLab','exampleLab','expor
 let worker=null,timer=null,ready=false,resultData=null,resultPage=0,inspectRequest=0;
 const name=id=>forms.find(f=>f.id===id)?.name||id;
 for(const id of ['chFormA','chFormB'])$(id).innerHTML=forms.map(f=>`<option value="${f.id}">${f.symbol} ${f.name}</option>`).join('');
-$('#chFormA').value='created';$('#chFormB').value='revenant';
-for(const [id,label] of Object.entries(POLICIES))$('#chPolicy').insertAdjacentHTML('beforeend',`<option value="${id}">${label}</option>`);
+$('chFormA').value='created';$('chFormB').value='revenant';
+for(const [id,label] of Object.entries(POLICIES))$('chPolicy').insertAdjacentHTML('beforeend',`<option value="${id}">${label}</option>`);
 function status(text){$('labStatus').textContent=text;}
 function enable(value){ready=value;for(const id of controls)$(id).disabled=!value;}
 function clearEvidence(){inspectRequest++;$('labEvidence').hidden=true;$('labEvidence').removeAttribute('aria-busy');}
