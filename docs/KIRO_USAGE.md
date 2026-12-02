@@ -1,5 +1,17 @@
 # How PowerForge used Kiro
 
+## Bell Inquest paired comparison · December 2, 2026
+
+Amazon Ergo created `feature/bell-inquest` from the clean tracked base `309c0298e98959cbc80662ef42ef447468de8bca` and implemented the paired Bell Inquest without pushing, publishing or opening a PR. Existing judge paths, rule versions and older imports are unchanged.
+
+- **Paired replay:** `powerforge/bell-inquest.js` validates the whole tale record with `replayTale`, finds the evidence-bearing Mirror Warden/crypt pair and first Guard, then replays the identical prefix through `replayBattle` (baseline) and `createBattle`/`act` (validated ward). It does not mutate the live tale, record or effect. Pre-Guard states must match; mismatched, incomplete, arbitrary-ID and pre-guard-divergent records are unavailable with a reason.
+- **Presentation:** the Forge Tales panel is the only place for the bellkeeper framing. It shows the +12 ward grant separately from post-strike shield and health, exact EV-05/06/07 and turn 1, and exports a `powerforge-bell-inquest-v1` receipt with both replay inputs, outcomes, PROV entity/activity/agent and limits. `verifyBellInquestReceipt` recomputes and checks it.
+- **Focused tests:** `tests/powerforge-bell-inquest.test.mjs` (6 tests) uses the real `node:sqlite` case path, proves 11 vs 0 post-strike shield and 108 vs 107 health, checks no mutation, rejects tampered/absolute records, and round-trips the receipt. `tests/bell-inquest.browser.cjs` is separate normal-path Playwright acceptance for the compare action, exact delta, receipt and no live-state mutation.
+- **Checks:** `npm test` 193 passing (11 suites); `npm run build` passes; `node --check` on the new modules and browser script passes; local HTTP cache check 75 files, 0 failures; `git diff --check` passes. The sandbox Chromium retry was skipped per instruction; Codex runs the committed browser script locally.
+- **Research:** MDA (mechanics/dynamics/aesthetics), Pearl's intervention framing (a paired deterministic game simulation, not an empirical causal claim), W3C PROV-DM receipt vocabulary, and rumorNet as presentation inspiration only. Direct full-text fetches were unavailable (HTTP 403); indexed excerpts were read and no code or prose was reused. sql.js remains MIT and SQLite public domain; no new dependency.
+- **Commit:** [84ae384](https://github.com/kapasainitishreddy/powerforge-kiroween/commit/84ae38484b101bc484f7eeaddb5506bc2cc5dba1). No push, deploy, publish, visibility change or submission.
+- **Kiro estimate (assistant judgment, not metered):** one focused feature implementation, test and documentation loop. Exact credit use is not exposed and is not claimed; account-verified usage was not available in this session.
+
 ## Selector initialization fix · December 2, 2026
 
 Codex's real local Chromium run of `82edb98` passed evidence-to-shield-to-chronicle at the first width, then found Forge Lab could not initialize: `TypeError: Cannot set properties of null (setting 'value') at forge-lab-ui.js:8:20`. Root cause: `forge-lab-ui.js` defines `$` as `document.getElementById`, but the three new challenge lines used `$('#chFormA')`, `$('#chFormB')` and `$('#chPolicy')`. The `#` made the lookups return null, aborting the module before the build handler was installed.
