@@ -1,5 +1,5 @@
 /* PowerForge: public assets only. Personal documents never enter this cache. */
-const CACHE="powerforge-selector-fix-v1",PREFIX="powerforge-";
+const CACHE="powerforge-bell-inquest-v1",PREFIX="powerforge-";
 const FILES=[
   "ATTRIBUTION.md",
   "MEDIA_REVIEW.json",
@@ -14,6 +14,8 @@ const FILES=[
   "powerforge/SQLJS-LICENSE.txt",
   "powerforge/app.js",
   "powerforge/arena-fx.js",
+  "powerforge/bell-inquest.js",
+  "powerforge/assets/audio/awaken.ogg",
   "powerforge/assets/audio/awaken.ogg",
   "powerforge/assets/audio/defeat.ogg",
   "powerforge/assets/audio/guard.ogg",

@@ -2,6 +2,7 @@ import {forms, getForm, getFoe, enemyIntent, fusionName} from './model.js';
 import {parseTale, startTale, step, replayTale, taleFrames, applyLabReplay, TALE_SCHEMA} from './tales.js';
 import {chronicleTale} from './chronicle.js';
 import {validateEvidenceEffect,CASE_EFFECT_KEY} from './case-effect.js';
+import {inquestFromTaleRecord,bellInquestReceipt} from './bell-inquest.js';
 import {$, escapeHtml, download, toast, load, save} from '../shared/common.js';
 
 const KEY = 'kiroween.powerforge.tale.v1';
@@ -25,6 +26,16 @@ function begin(t, saved) {
 function push(input) {
   try { state = step(tale, state, input); record.steps.push(input); } catch (e) { toast(e.message); return; }
   render();
+}
+function renderInquest(){
+ const panel=$('inquestPanel');
+ const inquest=inquestFromTaleRecord(tale,record);
+ if(inquest.hidden){panel.hidden=true;return;}
+ panel.hidden=false;
+ $('inquestCompare').disabled=!inquest.available;
+ $('inquestReceipt').hidden=true;
+ $('inquestResult').replaceChildren();
+ $('inquestStatus').textContent=inquest.available?'The same first Guard can be heard twice. Compare when ready.':inquest.reason;
 }
 function render() {
   const p = tale.passages[state.passage], s = state;
@@ -63,6 +74,7 @@ function render() {
   const proof = s.fights.map(f => `${getFoe(f.foe).short}: ${f.result}, ${f.hp} health left`).join(' · ');
   $('#taleProof').textContent = record.steps.length + ' steps replay-verified through the story graph and the combat rules.' + (proof ? ' ' + proof + '.' : '');
   $('#talePath').innerHTML = s.visited.map(n => `<li>${escapeHtml(n)}</li>`).join('');
+  renderInquest();
   save(KEY, {title: tale.title, record});
 }
 function renderFight() {
@@ -102,6 +114,36 @@ $('#taleComic').addEventListener('click', () => {
 $('#taleChronicle').addEventListener('click', () => {
   try { const project = chronicleTale(tale, record); download('powerforge-tale-chronicle.json', project); toast('Verified tale chronicle exported with exact evidence and turn citations.'); }
   catch (err) { toast('Chronicle export failed: ' + err.message); }
+});
+
+$('#inquestCompare').addEventListener('click', () => {
+  const inquest=inquestFromTaleRecord(tale,record);
+  if(!inquest.available){
+    $('inquestStatus').textContent=inquest.reason;
+    $('inquestReceipt').hidden=true;
+    $('inquestResult').replaceChildren();
+    return;
+  }
+  const loadout=`${getForm(inquest.config.formA).name} × ${getForm(inquest.config.formB).name}`;
+  const rows=[
+    {label:'With validated conclusion',grant:inquest.wardGrant,...inquest.withEvidence},
+    {label:'Without conclusion',grant:0,...inquest.withoutEvidence}
+  ];
+  $('inquestResult').innerHTML=`<div class="inquest-delta"><div><span>Ward grant</span><strong>+${inquest.wardGrant} shield</strong></div><div><span>Post-strike shield</span><strong>${inquest.withEvidence.shield} vs ${inquest.withoutEvidence.shield}</strong></div><div><span>Post-strike health</span><strong>${inquest.withEvidence.hp} vs ${inquest.withoutEvidence.hp}</strong></div></div>
+   <div class="lab-table-wrap"><table class="inquest-table"><caption>Same ${escapeHtml(loadout)} in ${escapeHtml(inquest.config.arena)} against ${escapeHtml(getFoe(inquest.config.foe).name)}; actions ${inquest.actions.map(escapeHtml).join(', ')} through turn ${inquest.turn}.</caption><thead><tr><th scope="col">Testimony</th><th scope="col">Ward grant</th><th scope="col">Post-strike shield</th><th scope="col">Post-strike health</th><th scope="col">Energy</th><th scope="col">Foe health</th><th scope="col">Outcome</th></tr></thead><tbody>${rows.map(r=>`<tr><th scope="row">${r.label}</th><td>${r.grant?'+'+r.grant+' shield':'none'}</td><td>${r.shield}</td><td>${r.hp} / ${r.maxHp}</td><td>${r.mana}</td><td>${r.enemyHp} / ${r.enemyMax}</td><td>${escapeHtml(r.status)}</td></tr>`).join('')}</tbody></table></div>
+   <p>Post-strike difference: shield ${inquest.delta.shield>=0?'+':''}${inquest.delta.shield}, health ${inquest.delta.hp>=0?'+':''}${inquest.delta.hp}. The +${inquest.wardGrant} is the ward grant before the strike; it is not the post-strike shield.</p>
+   <p class="muted">Evidence ${inquest.evidenceIds.join(', ')} · affected turn ${inquest.turn} · action ${inquest.guardIndex+1} of the paired prefix.</p>`;
+  $('inquestReceipt').hidden=false;
+  $('inquestStatus').textContent='Paired replay verified: identical loadout and actions, two testimonies.';
+});
+
+$('#inquestReceipt').addEventListener('click', () => {
+  try {
+    const inquest=inquestFromTaleRecord(tale,record);
+    const receipt=bellInquestReceipt(inquest);
+    download('powerforge-bell-inquest.json',receipt);
+    toast('Comparison receipt exported with both replay inputs, outcomes and evidence.');
+  } catch (err) { toast('Receipt unavailable: '+err.message); }
 });
 const saved = (() => { try { return load(KEY, null); } catch { return null; } })();
 boot().then(() => { if (saved && saved.title === tale.title && saved.record) begin(tale, saved.record); }).catch(err => toast('Could not load the tale: ' + err.message));

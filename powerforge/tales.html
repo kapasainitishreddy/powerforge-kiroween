@@ -12,6 +12,14 @@
 <div class="health-grid"><div><div class="bar-line"><strong>You</strong><span id="fHp"></span></div><div class="bar"><div class="fill player" id="fHpBar"></div></div><div class="bar-line muted"><small>Soul energy</small><small id="fMana"></small></div><div class="bar"><div class="fill mana" id="fManaBar"></div></div></div>
 <div><div class="bar-line"><strong id="fFoe"></strong><span id="fFoeHp"></span></div><div class="bar"><div class="fill enemy" id="fFoeBar"></div></div><div class="bar-line muted"><small id="fIntent"></small><small id="fShield"></small></div></div></div>
 <div class="actions" id="fActions"></div><p class="muted" id="fEvidence"></p><ol class="battle-log" id="fLog"></ol></section>
+<section class="panel" id="inquestPanel" hidden aria-labelledby="inquestHeading">
+ <span class="eyebrow">THE BELL INQUEST / PAIRED TESTIMONY</span>
+ <h2 class="display" id="inquestHeading">The bellkeeper hears the stroke twice.</h2>
+ <p class="muted">The same thirteenth stroke, once for each version of testimony. Same encounter, loadout and actions through the first Guard; one replay carries the validated conclusion, one does not.</p>
+ <div class="row"><button class="btn secondary" id="inquestCompare" type="button">Compare the two testimonies</button><button class="btn ghost" id="inquestReceipt" type="button" hidden>Download comparison receipt</button></div>
+ <p id="inquestStatus" role="status" aria-live="polite"></p>
+ <div id="inquestResult"></div>
+</section>
 <section class="panel"><h2 class="display" style="margin:0 0 6px">Your tale so far</h2><p class="muted" id="taleProof" role="status"></p><ol class="tales-path" id="talePath"></ol><div class="row"><button class="btn secondary" id="taleComic">Export as a comic strip</button><button class="btn secondary" id="taleChronicle">Export verified chronicle</button></div></section>
 </main>
 <footer class="footer">PowerForge Forge Tales · Story rules and combat rules each decide part of the outcome. Replay re-runs both.</footer>

@@ -59,6 +59,23 @@ These notes cover the three features added on `feature/chronicle-studio` after t
 ### Focused tests
 `tests/powerforge-expedition-comic.test.mjs` (6 tests) uses the checked-in full fixture, independently checks a turn state with `createBattle`/`act`, verifies rest choices, rejects tampered replays, checks all three encounters and jump anchors, and verifies offline attribution/art.
 
+## 4. Bell Inquest paired testimony
+
+### Reproducible walkthrough
+1. Complete the real case path above and save the conclusion into Forge Tales.
+2. Take the glass road, keep the validated conclusion enabled, and begin the Mirror Warden fight.
+3. Before Guard, **The Bell Inquest** is visible but unavailable and says it is waiting for the first Guard. Use **Guard**.
+4. Choose **Compare the two testimonies**. The table shows the same loadout/actions with and without the conclusion: +12 ward grant, 11 vs 0 post-strike shield, 108 vs 107 post-strike health, exact EV-05/06/07 and turn 1.
+5. Choose **Download comparison receipt**. The `powerforge-bell-inquest-v1` JSON contains both replay inputs, outcomes, PROV vocabulary and limits; `verifyBellInquestReceipt` recomputes it.
+
+### Actual design decisions
+- `bell-inquest.js` is pure. It validates the whole tale record, finds the evidence-bearing pair and first Guard, then replays the same prefix through `replayBattle` (baseline) and `createBattle`/`act` (ward row). It never mutates the live tale or record.
+- The +12 grant is a rule input; post-strike shield/health are outcomes. Pre-Guard states are compared, and mismatches, arbitrary IDs, missing Guards or incomplete records are unavailable.
+- No rule version or older import changed. The receipt is a separate schema, not a new combat replay version.
+
+### Focused tests
+`tests/powerforge-bell-inquest.test.mjs` (6 tests) uses the real SQLite case path, proves the 11 vs 0 shield and 108 vs 107 health split, checks no mutation, rejects tampered/absolute records, and round-trips the receipt. `tests/bell-inquest.browser.cjs` is the separate normal-path browser acceptance.
+
 ## Research and licenses
 
 - **MDA:** Robin Hunicke, Marc LeBlanc, Robert Zubek, [MDA: A Formal Approach to Game Design and Game Research](https://www.cs.northwestern.edu/~hunicke/pubs/MDA.pdf) (2004). Informed the separation of explicit mechanics (rules), dynamics (fixed-policy runs and tradeoffs) and aesthetics (evidence/story presentation). No code or prose was reused.
@@ -69,9 +86,10 @@ These notes cover the three features added on `feature/chronicle-studio` after t
 
 ## Verification log
 
-- `npm test`: 187 tests, 187 pass, 0 fail (11 suites).
+- `npm test`: 193 tests, 193 pass, 0 fail (11 suites).
 - `npm run build`: `Built PowerForge into public/`.
 - `node --check` on every new/modified module, including the exporter and browser script: pass.
 - Local HTTP cache check: 73 files, 0 failures; studio page 200.
 - `git diff --check`: run before commit; no whitespace errors.
 - Browser acceptance script: `tests/powerforge-acceptance.browser.cjs`, syntax-checked. A real Chromium launch was attempted with the sandbox's Playwright and Chrome for Testing binary. The browser process crashed in this sandbox (`chrome_crashpad_handler`/SIGTRAP), so **no real-browser pass is claimed here**. The script is the runnable local acceptance for Codex; it starts the repo server when `BASE_URL` is absent, supports `PLAYWRIGHT_MODULE`, `BROWSERS`, per-browser executable overrides and `FORGE_ARTIFACTS`, and checks all three workflows at 390 and 1280 widths.
+- Bell Inquest acceptance: `tests/bell-inquest.browser.cjs`, syntax-checked, for the normal case-to-combat paired comparison and receipt.
