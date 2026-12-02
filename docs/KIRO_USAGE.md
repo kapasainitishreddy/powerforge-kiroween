@@ -1,5 +1,15 @@
 # How PowerForge used Kiro
 
+## Selector initialization fix · December 2, 2026
+
+Codex's real local Chromium run of `82edb98` passed evidence-to-shield-to-chronicle at the first width, then found Forge Lab could not initialize: `TypeError: Cannot set properties of null (setting 'value') at forge-lab-ui.js:8:20`. Root cause: `forge-lab-ui.js` defines `$` as `document.getElementById`, but the three new challenge lines used `$('#chFormA')`, `$('#chFormB')` and `$('#chPolicy')`. The `#` made the lookups return null, aborting the module before the build handler was installed.
+
+- **Fix:** the three calls now use bare IDs. The service-worker cache name moved to `powerforge-selector-fix-v1` so corrected JavaScript is re-fetched instead of served from the prior cache.
+- **Guard test:** `tests/powerforge-selector-wiring.test.mjs` (7 tests) audits Forge Lab, Thirteenth Bell, Chronicle Studio, battle screen and Forge Tales selector references against their HTML, respecting each module's `$` helper. It fails on `getElementById('#...')` misuse and on any missing static ID, and it specifically guards the three challenge controls and the `runChallenge` enable list.
+- **Checks:** `npm test` 187 passing (11 suites); `npm run build` passes; `node --check` on the fixed module and guard test passes; local HTTP cache check 73 files, 0 failures; `git diff --check` passes. The existing Playwright acceptance was not weakened and was not re-run in this sandbox per instruction; Codex runs it against the committed bundle.
+- **Commit:** [ea1ab9c](https://github.com/kapasainitishreddy/powerforge-kiroween/commit/ea1ab9c755223eac82e1c67042f1ee976ab4ee1a). No push, deploy, publish or submission.
+- **Kiro estimate (assistant judgment, not metered):** one focused diagnosis/fix loop. Exact credit use is not exposed and is not claimed; account-verified usage was not available in this session.
+
 ## Case evidence, balance challenges and expedition comics · December 2, 2026
 
 Amazon Ergo continued the existing Kiro session on `feature/chronicle-studio` (prior HEAD `21ebf3a`) and implemented three features. All three reuse the existing deterministic engines and local SQLite; no new dependency, external model, remote write, deployment or submission was used.

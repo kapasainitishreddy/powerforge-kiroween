@@ -69,7 +69,7 @@ These notes cover the three features added on `feature/chronicle-studio` after t
 
 ## Verification log
 
-- `npm test`: 180 tests, 180 pass, 0 fail (11 suites).
+- `npm test`: 187 tests, 187 pass, 0 fail (11 suites).
 - `npm run build`: `Built PowerForge into public/`.
 - `node --check` on every new/modified module, including the exporter and browser script: pass.
 - Local HTTP cache check: 73 files, 0 failures; studio page 200.
