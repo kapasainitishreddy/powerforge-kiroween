@@ -94,6 +94,8 @@ python tests/forge-lab-browser.py
 
 `case.html` is a small evidence case on local SQLite (the vendored sql.js, see `SQLJS-LICENSE.txt`). Seven statements, three fixed question templates with one bound value each, no free-form SQL, and a "Show query" panel with the exact query and parameters. Discovered facts go into a versioned log kept in this browser (`powerforge-case-v2`; saved v1 logs still load) that resumes after a reload. Citing three facts that prove the rope was cut before the thirteenth stroke unlocks one scene. A second chain, three facts that point at one person, unlocks a second scene once the first is solved. A timeline of the facts found so far is drawn from the log. The case text and data are original to this project. It is deliberately small: one case, seven rows, two gated scenes.
 
+A "Suggest a question" button picks the question that should turn up the most facts you have not found yet and says only how many to expect, never which facts.
+
 ### Prior art consulted for the case approach
 
 - SQL Murder Mystery by Joon Park and Cathy He (Knight Lab), MIT licence for its code: https://github.com/NUKnightLab/sql-mysteries and https://mystery.knightlab.com/. The idea of solving a case by querying a database is shared. No code, data or text from it is used; its text may carry separate terms that were not reviewed.

@@ -1,5 +1,5 @@
 /* PowerForge: public assets only. Personal documents never enter this cache. */
-const CACHE="powerforge-0d715df5a1d091",PREFIX="powerforge-";
+const CACHE="powerforge-64dbcb1af54022",PREFIX="powerforge-";
 const FILES=[
   "ATTRIBUTION.md",
   "MEDIA_REVIEW.json",

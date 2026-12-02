@@ -1,4 +1,4 @@
-import {EVIDENCE,QUERIES,emptyLog,loadLog,recordQueryResult,accuse,sceneUnlocked,secondSceneUnlocked,timeline} from './case-model.js';
+import {EVIDENCE,QUERIES,emptyLog,loadLog,recordQueryResult,accuse,suggestQuestion,sceneUnlocked,secondSceneUnlocked,timeline} from './case-model.js';
 import {escapeHtml} from '../shared/common.js';
 const $=id=>document.getElementById(id),KEY='kiroween.powerforge.case.v1';
 let log=(()=>{try{return loadLog(localStorage.getItem(KEY));}catch{return emptyLog();}})(),worker=null;
@@ -34,6 +34,7 @@ if(worker){
  };
  worker.postMessage({type:'init'});
 }
+$('caseSuggest').onclick=()=>{const s=suggestQuestion(log);if(!s){$('caseStatus').textContent='Every fact is already in your log.';return;}$('caseQuery').value=s.name;fillValues();$('caseValue').value=String(s.value);$('caseStatus').textContent='Try "'+s.label+'" with '+(s.name==='byHour'?s.value+':00':s.value)+'. It should turn up '+s.gain+' new fact'+(s.gain===1?'':'s')+'. Press Ask.';};
 $('caseForm').onsubmit=e=>{e.preventDefault();worker?.postMessage({type:'query',name:$('caseQuery').value,value:$('caseValue').value});};
 $('accuseForm').onsubmit=e=>{e.preventDefault();const r=accuse(log,[$('acc1').value,$('acc2').value,$('acc3').value]);if(r.ok){log=r.log;save();renderLog();$('accuseStatus').textContent='The case holds.';}else $('accuseStatus').textContent=r.error;};
 $('culpritForm').onsubmit=e=>{e.preventDefault();const r=accuse(log,[$('cul1').value,$('cul2').value,$('cul3').value],2);if(r.ok){log=r.log;save();renderLog();$('culpritStatus').textContent='Warden Pell. The case holds.';}else $('culpritStatus').textContent=r.error;};

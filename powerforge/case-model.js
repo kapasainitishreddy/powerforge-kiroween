@@ -32,3 +32,15 @@ export function accuse(log,ids,stage=1){const picked=(Array.isArray(ids)?ids:[])
 export const sceneUnlocked=log=>log.solved===true;
 export const secondSceneUnlocked=log=>log.solved===true&&log.culprit===true;
 export function loadLog(raw){try{const o=typeof raw==='string'?JSON.parse(raw):raw;if(!o||!ACCEPTED_VERSIONS.includes(o.schema)||!Array.isArray(o.found))return emptyLog();const found=[...new Set(o.found.filter(id=>typeof id==='string'&&EVIDENCE.some(e=>e.id===id)))].sort();const solved=o.solved===true&&Object.values(CLUES).every(id=>found.includes(id));const culprit=solved&&o.culprit===true&&SECOND_CLUES.every(id=>found.includes(id));return {schema:CASE_VERSION,found,queries:Math.max(0,Math.min(1000,Math.floor(Number(o.queries))||0)),solved,culprit};}catch{return emptyLog();}}
+/** Suggest the next question: the (question, value) pair that would turn up the most facts not yet in the log. Uses the same matching rules as the SQL in QUERIES. Never returns the facts themselves. */
+export function suggestQuestion(log){
+ const found=new Set(Array.isArray(log?.found)?log.found:[]),missing=EVIDENCE.filter(e=>!found.has(e.id));
+ if(!missing.length)return null;
+ const options=[];
+ for(const place of [...new Set(EVIDENCE.map(e=>e.place))])options.push({name:'byPlace',value:place,match:e=>e.place===place});
+ for(const witness of [...new Set(EVIDENCE.map(e=>e.witness))])options.push({name:'byWitness',value:witness,match:e=>e.witness===witness});
+ for(const hour of [...new Set(EVIDENCE.map(e=>e.hour))].sort((a,b)=>a-b))options.push({name:'byHour',value:hour,match:e=>e.hour===hour&&e.signed===1});
+ let best=null;
+ for(const o of options){const gain=missing.filter(o.match).length;if(gain>0&&(!best||gain>best.gain))best={name:o.name,value:o.value,gain};}
+ return best&&{name:best.name,label:QUERIES[best.name].label,value:best.value,gain:best.gain};
+}
