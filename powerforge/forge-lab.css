@@ -3,3 +3,12 @@ body[data-product="powerforge"] .topbar,body[data-product="powerforge"] .product
 
 /* Keep the lab header readable without changing light command/menu surfaces. */
 body[data-product="powerforge"] .topbar .ux-menu-toggle{color:#b9c7cb}
+.lab-evidence{margin-top:18px;padding:18px;border:1px solid #70848b;border-radius:12px;background:#101d22}.lab-evidence h3{margin:0 0 8px;font-size:17px}.lab-evidence .evidence-status{font-weight:600;line-height:1.55}.lab-evidence .evidence-status.good{color:#adcfc2}.lab-evidence .evidence-status.bad{color:#ffb4a2}.lab-evidence table{margin-top:12px}.lab-evidence tbody th{font-weight:600;width:22%}
+.forge-lab .lab-evidence th,.forge-lab .lab-evidence td{overflow-wrap:anywhere}
+@media(max-width:680px){
+ .forge-lab .lab-evidence table{display:table;table-layout:fixed;min-width:0}
+ .forge-lab .lab-evidence thead{display:table-header-group}
+ .forge-lab .lab-evidence tbody{display:table-row-group}
+ .forge-lab .lab-evidence tr{display:table-row}
+ .forge-lab .lab-evidence th,.forge-lab .lab-evidence td{display:table-cell;width:auto;padding:8px 5px;font-size:12px;vertical-align:top}
+}

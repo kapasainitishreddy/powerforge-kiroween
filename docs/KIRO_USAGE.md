@@ -1,5 +1,11 @@
 # How PowerForge used Kiro
 
+## Forge Lab replay evidence · December 2, 2026
+
+Amazon Ergo in Kiro Web built **Inspect replay evidence**. The worker reads a selected experiment and its ordered action trace from the actual local SQLite tables. The inspector compares the stored summary with a run of the battle simulator and checks the stored step sequence. It shows a mismatch if either check fails. Kiro added a regression using an intentionally incorrect statistic in a test database and recorded a passing 144-test run and build. [Kiro commit](https://github.com/kapasainitishreddy/powerforge-kiroween/commit/9abe93d53024f4bd8f855ca2a204d18731cd05f9) · [Kiro session](https://app.kiro.dev/session/d32da725-97cb-4eb6-846a-aa40e4578bed)
+
+Codex reviewed the result, added the experiment identity check, prevented stale results from reappearing after filter or page changes, and kept both comparison column headings available at phone width.
+
 Private draft for the submission's Kiro fields. Every row says what was used and what was not.
 
 | Kiro feature | Used? | How it was used | Why it mattered / evidence |
@@ -43,3 +49,9 @@ These are Kiro-assisted, assistant-corrected contributions, not Kiro authorship 
 
 ## Suggest a question (Dec 2, assistant work, no Kiro used)
 Kiro was signed out. The assistant added a "Suggest a question" button to the Thirteenth Bell case: `suggestQuestion(log)` picks the question and value that would turn up the most facts not yet in the log, using the same matching rules as the SQL templates, and says only how many new facts to expect, never which. tests/powerforge-case-suggest.test.mjs (7 tests). Mutation checks: hour questions counting unsigned rows, picking the minimum gain and ignoring the log each failed tests; two mutations (no null guard, no zero-gain filter) survived as equivalent. Browser check against the real local SQLite: the promised gains (4, 2, 1) matched the rows returned and all seven facts were found in three questions. Trade-off: following the nudge makes the first stage quick, so it is a hint button, not part of the story.
+
+## Case file accessibility and Windows test portability (Dec 2, assistant + Windows path fix)
+- **Accessibility improvements to the Thirteenth Bell case file:** Enhanced case-ui.js, case.html, and case.css to improve clarity and keyboard usability. Added: (1) clearer starting objective in HTML intro ("Your goal:..."); (2) real-time feedback for evidence input fields (accuseFeedback, culpritFeedback elements showing count of entered IDs and duplicate warnings); (3) unified stage-status rendering (stageOneStatus, stageTwoStatus) using case model's sceneUnlocked and secondSceneUnlocked; (4) semantic HTML with fieldsets, legends, and aria-labels on input fields; (5) improved form feedback using role="status" and aria-live="polite". All fields remain fully keyboard navigable with Tab and Enter. Story discovery, replay, and real SQLite queries are preserved unchanged.
+- **Windows npm test path fix:** Fixed ENOENT error on Windows in tests/forge-lab.test.mjs where `new URL(..., import.meta.url).pathname` returned drive-letter-doubled paths like `C:\C:\...sql-wasm.wasm`. Changed to use Node.js built-in `fileURLToPath()` from the 'url' module for cross-platform correctness. Both the sql-wasm.js path (__dirname) and sql-wasm.wasm path (locateFile callback) now use proper conversion. Added tests/windows-path-portability.test.mjs (4 tests) and tests/case-ui-wiring.test.mjs (8 tests) verifying fixes and guarding against missing or duplicate markup and failed startup.
+- **Test counts:** npm test now runs 143 tests across 11 suites (up from 130); all pass. npm run build completes successfully. No changes to model.js, SQL query logic, or case-model.js behavior. The case remains deterministic and fully testable with the real vendored SQLite/WASM.
+

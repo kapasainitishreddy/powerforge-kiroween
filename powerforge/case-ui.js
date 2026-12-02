@@ -5,6 +5,14 @@ let log=(()=>{try{return loadLog(localStorage.getItem(KEY));}catch{return emptyL
 const options={place:[...new Set(EVIDENCE.map(e=>e.place))],witness:[...new Set(EVIDENCE.map(e=>e.witness))],hour:[...new Set(EVIDENCE.map(e=>e.hour))].sort((a,b)=>a-b)};
 function save(){try{localStorage.setItem(KEY,JSON.stringify(log));}catch{$('caseStatus').textContent='Could not save the log in this browser.';}}
 function fillValues(){const q=QUERIES[$('caseQuery').value];$('caseParamLabel').textContent=q.param==='hour'?'Hour':q.param==='place'?'Place':'Witness';$('caseValue').replaceChildren(...options[q.param].map(v=>{const o=document.createElement('option');o.value=v;o.textContent=q.param==='hour'?v+':00':v;return o;}));}
+function updateAccusationFeedback(){
+ const val1=$('acc1').value.trim().toUpperCase(),val2=$('acc2').value.trim().toUpperCase(),val3=$('acc3').value.trim().toUpperCase();
+ const filled=[val1,val2,val3].filter(v=>v.length>0);const unique=new Set(filled).size;
+ let feedback='';if(filled.length>0)feedback+=`${filled.length} ID${filled.length!==1?'s':''} entered`;if(unique<filled.length)feedback+=' (duplicates detected)';$('accuseFeedback').textContent=feedback;}
+function updateCulpritFeedback(){
+ const val1=$('cul1').value.trim().toUpperCase(),val2=$('cul2').value.trim().toUpperCase(),val3=$('cul3').value.trim().toUpperCase();
+ const filled=[val1,val2,val3].filter(v=>v.length>0);const unique=new Set(filled).size;
+ let feedback='';if(filled.length>0)feedback+=`${filled.length} ID${filled.length!==1?'s':''} entered`;if(unique<filled.length)feedback+=' (duplicates detected)';$('culpritFeedback').textContent=feedback;}
 function renderTimeline(){
  const svg=$('timeline'),data=timeline(log.found),NS='http://www.w3.org/2000/svg';svg.replaceChildren();$('timelineFig').hidden=!data.length;
  const hours=[11,12],mk=(t,a,txt)=>{const n=document.createElementNS(NS,t);for(const [k,v] of Object.entries(a))n.setAttribute(k,v);if(txt!==undefined)n.textContent=txt;return n;};
@@ -13,9 +21,13 @@ function renderTimeline(){
   ids.forEach((id,j)=>{const y=170-j*26;svg.append(mk('rect',{x,y,width:160,height:22,rx:4,fill:'#2a4a52',stroke:'#adcfc2'}));svg.append(mk('text',{x:x+80,y:y+15,'text-anchor':'middle',fill:'#f6f1ed','font-size':12},id));});});
 }
 function renderLog(){
+ const stage1done=sceneUnlocked(log),stage2done=secondSceneUnlocked(log);
  $('logSummary').textContent=log.found.length+' of '+EVIDENCE.length+' facts found in '+log.queries+' questions.'+(log.solved?' Case solved.':'');
- $('logList').replaceChildren(...log.found.map(id=>{const e=EVIDENCE.find(x=>x.id===id),li=document.createElement('li');li.textContent=id+' · '+e.witness+' at '+e.place+', '+e.hour+':00: '+e.claim+(e.signed?'':' (unsigned)');return li;}));
- $('caseScene').hidden=!sceneUnlocked(log);$('stage2').hidden=!sceneUnlocked(log);$('caseScene2').hidden=!secondSceneUnlocked(log);renderTimeline();
+ $('logList').replaceChildren(...log.found.map(id=>{const e=EVIDENCE.find(x=>x.id===id),li=document.createElement('li');li.setAttribute('aria-label',`Evidence ${id}: ${e.witness} at ${e.place}, ${e.hour}:00`);li.textContent=id+' · '+e.witness+' at '+e.place+', '+e.hour+':00: '+e.claim+(e.signed?'':' (unsigned)');return li;}));
+ const stageOne=$('stageOneStatus');stageOne.textContent=stage1done?'✓ Stage 1 solved. See your discovery below.':'Stage 1: Find three facts that solve the case.';stageOne.className='stage-status '+(stage1done?'complete':'pending');
+ const stageTwo=$('stageTwoStatus');stageTwo.textContent=stage2done?'✓ Stage 2 solved. The case is complete.':'Cite three discovered facts that point at one person, then name them.';stageTwo.className='stage-status '+(stage2done?'complete':'pending');
+ $('caseScene').hidden=!stage1done;$('stage2').hidden=!stage1done;$('caseScene2').hidden=!stage2done;
+ renderTimeline();
 }
 for(const [k,q] of Object.entries(QUERIES)){const o=document.createElement('option');o.value=k;o.textContent=q.label;$('caseQuery').append(o);}
 $('caseQuery').onchange=fillValues;fillValues();renderLog();
@@ -36,6 +48,8 @@ if(worker){
 }
 $('caseSuggest').onclick=()=>{const s=suggestQuestion(log);if(!s){$('caseStatus').textContent='Every fact is already in your log.';return;}$('caseQuery').value=s.name;fillValues();$('caseValue').value=String(s.value);$('caseStatus').textContent='Try "'+s.label+'" with '+(s.name==='byHour'?s.value+':00':s.value)+'. It should turn up '+s.gain+' new fact'+(s.gain===1?'':'s')+'. Press Ask.';};
 $('caseForm').onsubmit=e=>{e.preventDefault();worker?.postMessage({type:'query',name:$('caseQuery').value,value:$('caseValue').value});};
-$('accuseForm').onsubmit=e=>{e.preventDefault();const r=accuse(log,[$('acc1').value,$('acc2').value,$('acc3').value]);if(r.ok){log=r.log;save();renderLog();$('accuseStatus').textContent='The case holds.';}else $('accuseStatus').textContent=r.error;};
-$('culpritForm').onsubmit=e=>{e.preventDefault();const r=accuse(log,[$('cul1').value,$('cul2').value,$('cul3').value],2);if(r.ok){log=r.log;save();renderLog();$('culpritStatus').textContent='Warden Pell. The case holds.';}else $('culpritStatus').textContent=r.error;};
+$('accuseForm').onsubmit=e=>{e.preventDefault();const r=accuse(log,[$('acc1').value,$('acc2').value,$('acc3').value]);if(r.ok){log=r.log;save();renderLog();$('accuseStatus').textContent='The case holds. ✓';}else $('accuseStatus').textContent=r.error;};
+$('culpritForm').onsubmit=e=>{e.preventDefault();const r=accuse(log,[$('cul1').value,$('cul2').value,$('cul3').value],2);if(r.ok){log=r.log;save();renderLog();$('culpritStatus').textContent='Warden Pell. The case holds. ✓';}else $('culpritStatus').textContent=r.error;};
 $('logReset').onclick=()=>{log=emptyLog();save();renderLog();$('accuseStatus').textContent='';$('culpritStatus').textContent='';$('caseResults').replaceChildren();$('caseShow').hidden=true;};
+$('acc1').oninput=updateAccusationFeedback;$('acc2').oninput=updateAccusationFeedback;$('acc3').oninput=updateAccusationFeedback;
+$('cul1').oninput=updateCulpritFeedback;$('cul2').oninput=updateCulpritFeedback;$('cul3').oninput=updateCulpritFeedback;
