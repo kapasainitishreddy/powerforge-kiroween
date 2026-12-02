@@ -18,6 +18,9 @@ Mary Shelley's Creature raises questions about the responsibility of creation. T
 | Story layer | Twine 1 story tags (`<<battle>>`, `<<grant>>`, `<<rest>>`, `<<route>>`) | `tales.html` | Story tags authorize a fight and its result routes the story; `replayTale` re-runs the recorded record to verify it |
 | Rules engine | Deterministic turn-based combat with a replay format | `model.js`, `chronicle.js` | Every other part reads the same verified replay |
 | Story evidence | Chronicle Studio (`chronicle-studio.html`) | Verified replay events become editable, provenance-linked panels; the studio exports the same Panelmancer project contract plus an accessible evidence reader |
+| Case evidence | The Thirteenth Bell's second conclusion (EV-05/06/07), validated from the local SQLite case | `case-effect.js`, `tales.js`, `chronicle.js` | A solved case creates one fixed first-Guard ward for the Mirror Warden fight; the verified tale chronicle cites the exact evidence rows and turn |
+| Balance challenge | A bounded structured challenge over the existing Forge Lab SQLite worker | `forge-lab-model.js`, `forge-lab-worker.js` | Fixed scenario, declared policies and explicit limits produce controlled pass/fail tradeoffs; qualifying rows reopen as verified replays and can be forked |
+| Expedition comic | Strict `powerforge-expedition-v1` replay to an offline comic | `expedition-comic.js` | All three Ashbound Road encounters, per-turn health, rest/press choices and jump links; art and source attribution stay in the offline file |
 
 The point of the category argument is that these four seams run in one app and are checked by tests, not that two monster names were mixed.
 
@@ -32,6 +35,9 @@ Open `powerforge/stitch-proof.html` on the local server to run two *real* cross-
 4. Click **Compare eight hybrid builds** to run a fixed policy against the same opponent under controlled rules.
 5. **Export battle** as verified actions, import the replay and confirm the same outcome. Or export a readable battle-comic HTML file.
 6. Open **Chronicle Studio** from the navigation to edit that verified battle panel by panel. Add omitted events, revise captions (marked as adaptations), approve panels locally, and export an accessible offline evidence reader with the replay, provenance and limits embedded.
+7. Solve **The Thirteenth Bell** in Forge Lab's case file, carry its second conclusion into Forge Tales, and take the glass road. The validated conclusion changes the first Guard of the Mirror Warden fight; export the verified chronicle to see the exact evidence rows and turn.
+8. In **Forge Lab**, build the matrix and use **Set a balance challenge**. Fix both souls, arena, opponent, health/turn/action limits and a declared policy. Passing rows open as playable verified replays and can be forked.
+9. Start or import an **Ashbound Road** expedition on the battle screen. The expedition comic covers all three encounters, shows resulting health and rest/press choices, jumps to any recorded turn, and exports as one offline file with art attribution.
 
 ## Implemented
 | Area | What works |
@@ -42,6 +48,9 @@ Open `powerforge/stitch-proof.html` on the local server to run two *real* cross-
 | Portability | Replay JSON, validation, invalid-action rejection and turn undo. |
 | Story output | Battle-to-comic HTML chronicle rebuilt from the replay-verified action list (every frame, in order, not just the last 28 log lines). Each frame carries scene art chosen only by the kind of event (eight AI-generated scenes prepared at author time, not generated at runtime and not drawn from the exact battle); the export is one offline file. |
 | Chronicle Studio | `chronicle-studio.html` loads the current battle, a deterministic sample or an imported `powerforge-replay-v1`, verifies it with two fresh replay runs, and exposes every replayed event as a source block. Key beats start as panels; any omitted event can be added. Titles, captions and notes are editable: a changed caption becomes an adaptation, the original engine-log quotation stays linked with exact offsets, action number, turn and post-event state, and editing resets the local review mark. Removal keeps the source and counts the omission. Exports one accessible offline HTML evidence reader (replay, provenance, audit and limits embedded as inert JSON), an evidence JSON file and the same Panelmancer project contract. No generated narration and no runtime imagery presented as evidence. |
+| Case evidence | The Thirteenth Bell's second conclusion is derived from the real local SQLite case: EV-05, EV-06 and EV-07 identify Warden Pell as the second figure. `caseConclusion(log)` recomputes the case state through `loadLog`, and `validateEvidenceEffect` accepts only that exact fixed effect, rejecting edited claims, extra absolute fields and other values. In Forge Tales it applies only to the Mirror Warden/crypt encounter: the first Guard gains 12 shield. The effect travels inside the tale replay, so `replayTale` re-validates it. `chronicleTale` writes exact case rows and the first-Guard turn into a validated Panelmancer chronicle. |
+| Balance challenge | `forge-lab-model.js` validates a bounded scenario (two souls, arena, opponent, policy, 0–108 minimum health, 1–60 turns, optional forbidden action) and builds a four-placeholder parameterized query. The existing worker returns all four declared policies for a controlled comparison; `evaluateChallenge` reports pass/fail, reasons and explicit limits. Qualifying rows open through `selectReplay`, which re-verifies the stored summary before play, and a Fork action opens the same verified replay at the fork controls. No free-form SQL, optimal-play claim or win-probability forecast. |
+| Expedition comic | `expedition-comic.js` calls `replayExpedition` first, segments the flat action list exactly like the strict replay, captures per-turn states with carry-over and records both rest/press choices. The battle screen shows every encounter, jumps to a recorded turn and exports one offline HTML file with all three encounters, health, choices, jump anchors, the inert expedition JSON and art/source attribution. The exporter uses small row-rendering functions and escaped arrays; no nested template literals. |
 | Fork the fight | Pick any move of a recorded battle and see what every other move would have led to, with a measured reason (damage, energy, shield, damage taken). Recorded moves keep their real continuation; other moves are followed by a stated finish policy (fuse when affordable, otherwise guard), so results are policy-dependent candidates, not proof of cause or optimal play. A turning-point search and a "Play this fork" button (undoable) are included. |
 | Lab to story | A replay found in the Forge Lab (SQL results, Download replay) can be loaded at a fight in Forge Tales. It is only a plan: each move runs through the story's own combat rules, party check and health, so the story, not the lab, decides the outcome. A replay for another foe or arena is rejected. If a move is no longer affordable the line stops and you finish the fight. 4 Node tests (`tests/powerforge-lab-to-tale.test.mjs`). |
 | Forge Tales | A separate page (`tales.html`): an original Twine 1 format story whose tags set up fights, with fight results routing the story, health carried between fights and a replay-verified record. Supports the tags in `tales.js` only (`<<grant>>`, `<<rest>>`, `<<battle>>`, `<<route>>`), not arbitrary Twine files. |
@@ -83,16 +92,23 @@ npm test
 node --test tests/forge-lab.test.mjs
 node --test tests/powerforge-stitch.test.mjs
 node --test tests/powerforge-chronicle-studio.test.mjs
+node --test tests/powerforge-case-effect.test.mjs
+node --test tests/powerforge-challenge.test.mjs
+node --test tests/powerforge-expedition-comic.test.mjs
 python tests/forge-lab-browser.py
+# New local Playwright acceptance (requires Playwright + a browser):
+# BASE_URL=http://127.0.0.1:8080 node tests/powerforge-acceptance.browser.cjs
 ```
 
-`npm test` runs the full cross-product Node suite. The focused `node --test` commands cover the SQLite/WebAssembly experiment matrix, the Twine-story/combat/storyboard integration seams, and the Chronicle Studio evidence workflow (provenance, adaptation, review, panel limits, fail-closed imports, accessible offline export and cache wiring) respectively. The Python script requires Playwright with Chromium and Firefox installed and runs the Forge Lab browser acceptance suite against a local server, writing screenshots to `/tmp`.
+`npm test` runs the full cross-product Node suite. The focused `node --test` commands cover the SQLite/WebAssembly experiment matrix, the Twine-story/combat/storyboard integration seams, Chronicle Studio, the case-evidence effect, the bounded balance challenge, and the expedition comic. `tests/powerforge-acceptance.browser.cjs` is the local Playwright acceptance for the three new workflows at phone and desktop widths; it uses `BASE_URL` if provided or starts the local server, and writes screenshots plus a JSON log to `FORGE_ARTIFACTS` or a temp directory. The Python script requires Playwright with Chromium and Firefox installed and runs the Forge Lab browser acceptance suite against a local server, writing screenshots to `/tmp`.
 
 ## Licenses and credits
 
 - **sql.js 1.16.0** — MIT license, reproduced in `powerforge/SQLJS-LICENSE.txt`. Source: <https://github.com/sql-js/sql.js>
 - **SQLite** — public domain. <https://sqlite.org/copyright.html>
 - **Glisse spring** — MIT license, adapted with attribution in shared UI primitives.
+- **Research concepts only:** Robin Hunicke, Marc LeBlanc and Robert Zubek, ["MDA: A Formal Approach to Game Design and Game Research"](https://www.cs.northwestern.edu/~hunicke/pubs/MDA.pdf) (2004), informed the mechanics/dynamics/aesthetics separation: explicit combat rules, fixed-policy simulations, and evidence/story presentation. W3C, [PROV-DM: The PROV Data Model](https://www.w3.org/TR/prov-dm/), informed the entity/activity/agent split in the evidence and chronicle provenance. No code or prose from either source was reused. Direct full-text fetches returned HTTP 403 in this environment; only indexed primary-source excerpts were read, so no broader claim about the papers is made.
+- **Fonts:** Manrope and Space Grotesk are linked from Google Fonts under SIL OFL 1.1; no font binaries are distributed.
 
 ## The Thirteenth Bell (case file)
 

@@ -1,4 +1,5 @@
 import {createBattle, act, forms, foes, getForm, fusionName, replayBattle, RULES_VERSION} from './model.js';
+import {validateEvidenceEffect} from './case-effect.js';
 
 /** Forge Tales: a Twine 1 story graph (legacy hypertext) and the deterministic
  * battle rules each decide part of what happens next.
@@ -109,9 +110,11 @@ export function step(tale, state, input) {
   } else if (input.type === 'pair') {
     if (s.mode !== 'setup') throw new Error('No battle is waiting.');
     for (const f of [input.a, input.b]) if (!s.party.includes(f)) throw new Error(`${f} has not joined your party in this tale.`);
-    const b = createBattle(input.a, input.b, p.battle.arena, p.battle.foe);
+    const evidence = input.evidence == null ? null : validateEvidenceEffect(input.evidence);
+    if (evidence && (p.battle.foe !== 'warden' || p.battle.arena !== 'crypt')) throw new Error('The cut-rope conclusion only applies to the Mirror Warden encounter in the crypt.');
+    const b = createBattle(input.a, input.b, p.battle.arena, p.battle.foe, RULES_VERSION, null, 'ashen', evidence);
     b.hp = s.hp;
-    b.logs = [`${fusionName(input.a, input.b)} enters the ${p.battle.arena}. ${b.logs[0]}`];
+    b.logs = [`${fusionName(input.a, input.b)} enters the ${p.battle.arena}. ${b.logs[0]}${evidence ? ` Case evidence ${evidence.evidenceIds.join(', ')}: ${evidence.conclusion}` : ''}`];
     s.battle = b; s.mode = 'fighting';
   } else if (input.type === 'act') {
     if (s.mode !== 'fighting' || !ACTIONS.includes(input.action)) throw new Error('No fight is in progress.');
@@ -120,13 +123,13 @@ export function step(tale, state, input) {
     s.battle = next;
     if (next.status !== 'fighting') {
       const won = next.status === 'won';
-      s.fights.push({passage: s.passage, foe: p.battle.foe, result: next.status, hp: next.hp, turns: next.turn - 1});
+      s.fights.push({passage: s.passage, foe: p.battle.foe, result: next.status, hp: next.hp, turns: next.turn - 1, evidence: next.evidence ? {id: next.evidence.id, evidenceIds: [...next.evidence.evidenceIds], shieldBonus: next.evidence.shieldBonus, wardUsed: next.evidenceWardUsed} : null});
       s.hp = won ? Math.max(1, next.hp) : LOSS_HP;
       const route = won ? p.routes.find(r => s.hp >= r.minHp) : null;
       const target = route ? route.to : won ? p.battle.win : p.battle.lose;
       const finished = next;
       enter(tale, s, target);
-      s.lastBattle = {status: finished.status, hp: finished.hp, logs: finished.logs.slice(0, 6)};
+      s.lastBattle = {status: finished.status, hp: finished.hp, logs: finished.logs.slice(0, 6), evidence: finished.evidence ? {id: finished.evidence.id, evidenceIds: [...finished.evidence.evidenceIds], shieldBonus: finished.evidence.shieldBonus, wardUsed: finished.evidenceWardUsed} : null};
     }
   } else throw new Error('Unknown step.');
   return s;

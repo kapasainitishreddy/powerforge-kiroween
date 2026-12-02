@@ -1,6 +1,6 @@
 import {createBattle,act,replayBattle,replayExpedition,carryAfter,fusionName,getForm,getFoe,getDifficulty} from './model.js';
 import {validateProject} from '../panelmancer/rebirth/model.js';
-
+import {startTale,step,replayTale} from './tales.js';
 /** Cross-system contract: a replay-verified PowerForge battle becomes a
  * Panelmancer Rebirth preservation project (panelmancer-rebirth-v1).
  * Each turn's rule-engine log lines are the quotable source blocks; panels are
@@ -24,7 +24,7 @@ export function chronicleTurns(record) {
 }
 
 /** Shared turn capture: every quotation comes from the rule engine's own log lines. */
-function captureTurns(state, actions) {
+export function captureTurns(state, actions) {
   const opening = state.logs[0];
   const turns = [{ turn: 0, lines: [opening] }];
   for (const action of actions) {
@@ -191,5 +191,79 @@ export function chronicleExpedition(record, { maxPanelsPerLeg = 5 } = {}) {
     panels
   };
   // Prove contract compliance at creation time, not at publish time.
+  return validateProject(project);
+}
+
+/** A replay-verified Forge Tale becomes a Panelmancer chronicle. Case-evidence
+ * citations are the exact rows from The Thirteenth Bell; fight panels quote the
+ * rule-engine log for the exact turn, including the first-Guard ward. */
+export function chronicleTale(tale, record) {
+  const verified = replayTale(tale, record);
+  let s = startTale(tale);
+  const blocks = [];
+  const panels = [];
+  const addBlock = text => { const id = 'b' + (blocks.length + 1); blocks.push({ id, page: null, text }); return id; };
+  const addPanel = (title, blockId, start, end, note) => {
+    const block = blocks.find(b => b.id === blockId);
+    const quote = block.text.slice(start, end);
+    panels.push({ id: 'p' + (panels.length + 1), title, caption: quote, captionKind: 'quotation', note, image: '', artCredit: 'Original schematic template, not a factual reconstruction', reviewed: false, evidence: { blockId, start, end, quote } });
+  };
+  let fight = null, fightCount = 0;
+  const wardTurns = [];
+  for (const input of record.steps) {
+    const before = s;
+    s = step(tale, s, input);
+    if (input.type === 'pair') {
+      fightCount++;
+      const b = s.battle;
+      if (b.evidence) {
+        const text = b.evidence.evidence.map(e => `${e.id} · ${e.witness} · ${e.place} · ${e.hour}:00 · ${e.claim}`).join('\n');
+        const blockId = addBlock(text);
+        addPanel(`Case evidence for encounter ${fightCount}: ${b.evidence.title}`, blockId, 0, text.length,
+          `Validated from the local SQLite case file (${b.evidence.evidenceIds.join(', ')}). ${b.evidence.mechanic}`);
+      }
+      const opening = b.logs[0];
+      const openingId = addBlock(opening);
+      addPanel(`Encounter ${fightCount}: ${getFoe(b.foe).name} — opening`, openingId, 0, opening.length,
+        `Replay-verified opening${b.evidence ? ' with case evidence ' + b.evidence.evidenceIds.join(', ') : ''}.`);
+      fight = { index: fightCount, foe: b.foe, arena: b.arena, wardTurn: null, evidenceIds: b.evidence ? [...b.evidence.evidenceIds] : [] };
+    } else if (input.type === 'act' && fight) {
+      const afterLogs = s.mode === 'fighting' ? s.battle.logs : s.lastBattle.logs;
+      const previous = before.battle.logs;
+      const head = afterLogs.indexOf(previous[0]);
+      const added = (head < 0 ? afterLogs : afterLogs.slice(0, head)).reverse();
+      const text = added.length ? added.join('\n') : `T${before.battle.turn}: The turn passes without a recordable event.`;
+      const blockId = addBlock(text);
+      const ward = /cut-rope timing adds/.test(text);
+      if (ward) { fight.wardTurn = before.battle.turn; wardTurns.push({ fight: fight.index, turn: fight.wardTurn }); }
+      if (ward || s.mode !== 'fighting') {
+        const title = s.mode !== 'fighting'
+          ? `Encounter ${fight.index}: ${getFoe(fight.foe).name} — ${s.lastBattle.status === 'won' ? 'victory' : 'defeat'} at ${s.lastBattle.hp} health`
+          : `Encounter ${fight.index}: turn ${before.battle.turn} — the cut-rope guard`;
+        addPanel(title, blockId, 0, text.length,
+          `Exact ${ward ? 'case-evidence ' : ''}turn ${before.battle.turn} from the verified tale replay${fight.evidenceIds.length ? ' · ' + fight.evidenceIds.join(', ') : ''}.`);
+      }
+    }
+  }
+  const resultLine = verified.fights.length
+    ? `Verified fights: ${verified.fights.map(f => `${getFoe(f.foe).short} ${f.result} at ${f.hp} health${f.evidence ? ` with ${f.evidence.evidenceIds.join('/')} (ward ${f.evidence.wardUsed ? 'used' : 'not used'})` : ''}`).join('; ')}.`
+    : 'No fight was recorded in this tale.';
+  const resultId = addBlock(resultLine);
+  addPanel('The verified tale outcome', resultId, 0, resultLine.length, 'Outcome recomputed by replaying the tale and every fight.');
+  const evidenceNote = wardTurns.length
+    ? ` Case ward used on ${wardTurns.map(w => `encounter ${w.fight} turn ${w.turn}`).join(', ')}.`
+    : ' No case ward was used.';
+  const project = {
+    schema: 'panelmancer-rebirth-v1',
+    mode: 'archive', theme: 'parchment', layout: 'webtoon', rights: 'owned',
+    source: {
+      title: `${tale.title}: verified fight chronicle`,
+      author: 'PowerForge deterministic tale replay + The Thirteenth Bell case evidence',
+      url: '',
+      note: `Replayed ${record.steps.length} story steps and ${verified.fights.length} fight(s).${evidenceNote} Every panel quotes the story, the case file or the rule-engine log; no narration was generated.`,
+      blocks
+    },
+    panels
+  };
   return validateProject(project);
 }

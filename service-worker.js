@@ -1,5 +1,5 @@
 /* PowerForge: public assets only. Personal documents never enter this cache. */
-const CACHE="powerforge-chronicle-studio-v1",PREFIX="powerforge-";
+const CACHE="powerforge-evidence-challenge-comic-v1",PREFIX="powerforge-";
 const FILES=[
   "ATTRIBUTION.md",
   "MEDIA_REVIEW.json",
@@ -35,6 +35,7 @@ const FILES=[
   "powerforge/case-worker.js",
   "powerforge/case.css",
   "powerforge/case.html",
+  "powerforge/case-effect.js",
   "powerforge/chronicle.js",
   "powerforge/chronicle-studio.css",
   "powerforge/chronicle-studio.html",
@@ -48,6 +49,7 @@ const FILES=[
   "powerforge/forge-lab.css",
   "powerforge/forge-lab.html",
   "powerforge/fork.js",
+  "powerforge/expedition-comic.js",
   "powerforge/index.html",
   "powerforge/model.js",
   "powerforge/polish.css",

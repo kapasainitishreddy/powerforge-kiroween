@@ -1,4 +1,5 @@
 /** Deterministic combat. No generative fiction is passed off as a simulation. */
+import {validateEvidenceEffect} from './case-effect.js';
 export const forms=[
  {id:'created',name:'Galvanic Creation',symbol:'⚡',origin:'Frankenstein’s Creature',title:'Electric revival',description:'Reanimate and reinforce. Strength is paid for in strain.',cost:16,type:'shock'},
  {id:'revenant',name:'Bone Revenant',symbol:'☠',origin:'Skeleton legends',title:'Bone oath',description:'Summon a guardian to absorb an attack.',cost:14,type:'bone'},
@@ -109,12 +110,13 @@ export function replayExpedition(record){
 }
 /** rules 2: the Mirror Warden cannot reflect a Mirror Overload (identical sources), and the Overload's 9-health backlash can no longer be the thing that kills you (it leaves 1 health). Rules 1 is kept so replays recorded before this fix still verify exactly. */
 export const RULES_VERSION=3;
-export function createBattle(formA='created',formB='revenant',arena='graveyard',foe='colossus',rules=RULES_VERSION,carry=null,difficulty='ashen'){
+export function createBattle(formA='created',formB='revenant',arena='graveyard',foe='colossus',rules=RULES_VERSION,carry=null,difficulty='ashen',evidence=null){
   if(!getForm(formA)||!getForm(formB))throw new Error('Unknown source creature');
   if(!['graveyard','storm','crypt'].includes(arena))throw new Error('Unknown arena');
   if(!foes[foe])throw new Error('Unknown opponent');
-  const d=getDifficulty(difficulty);const ehp=Math.round(foes[foe].hp*d.enemyHp);const s={rules,formA,formB,arena,foe,turn:1,hp:108,maxHp:108,mana:84,maxMana:100,shield:0,enemyHp:ehp,enemyMax:ehp,dmgMul:d.enemyDamage,enemyStun:0,phase:0,hunger:0,shieldAge:0,boneCount:0,deadline:0,status:'fighting',logs:[foe==='colossus'?'The Ashbound Colossus awakens. Combine two powers or defend while gathering energy.':`The ${foes[foe].name} awakens. ${foes[foe].brief}`]};
+  const d=getDifficulty(difficulty);const ehp=Math.round(foes[foe].hp*d.enemyHp);const s={rules,formA,formB,arena,foe,turn:1,hp:108,maxHp:108,mana:84,maxMana:100,shield:0,enemyHp:ehp,enemyMax:ehp,dmgMul:d.enemyDamage,enemyStun:0,phase:0,hunger:0,shieldAge:0,boneCount:0,deadline:0,status:'fighting',evidenceWard:0,evidenceWardUsed:false,evidence:null,logs:[foe==='colossus'?'The Ashbound Colossus awakens. Combine two powers or defend while gathering energy.':`The ${foes[foe].name} awakens. ${foes[foe].brief}`]};
   if(carry){s.hp=clamp(Math.round(carry.hp??s.hp),1,s.maxHp);s.mana=clamp(Math.round(carry.mana??s.mana),0,s.maxMana);s.shield=Math.max(0,Math.round(carry.shield??0));}
+  if(evidence){const valid=validateEvidenceEffect(evidence);s.evidence=valid;s.evidenceWard=valid.shieldBonus;}
   return s;
 }
 export const enemyIntent=state=>{const list=getFoe(state.foe).intents;return list[(state.turn-1)%list.length];};
@@ -136,7 +138,8 @@ export function act(current,action){
  const s=JSON.parse(JSON.stringify(current));if(s.status!=='fighting')return s;
  let performed=true;
  if(action==='strike'){const hit=damageEnemy(s,18);log(s,`You strike for ${hit} damage.`);}
- else if(action==='guard'){s.shield+=19;s.shieldAge=0;s.mana=clamp(s.mana+17,0,s.maxMana);log(s,'You guard (+19 shield) and recover 17 energy.');}
+ else if(action==='guard'){s.shield+=19;s.shieldAge=0;s.mana=clamp(s.mana+17,0,s.maxMana);log(s,'You guard (+19 shield) and recover 17 energy.');
+   if(s.evidenceWard>0&&!s.evidenceWardUsed){s.evidenceWardUsed=true;s.shield+=s.evidenceWard;log(s,`Case evidence ${s.evidence.evidenceIds.join(', ')}: the cut-rope timing adds ${s.evidenceWard} shield to this first Guard.`);}}
  else if(action==='a'||action==='b')performed=cast(s,action==='a'?s.formA:s.formB);
  else if(action==='fuse'){
    if(s.sealed){log(s,'The Sealed Titan permits no further fusion this battle.');performed=false;}

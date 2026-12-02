@@ -85,3 +85,62 @@ export function inspectEvidence(stored,trace){
  const mismatch=summaryError||traceError||(stored.id!==expectedId?'Experiment ID does not match the replay configuration and policy.':null);
  return {stored:storedResult,reproduced,verified:!mismatch,mismatch,traceDetail:first?{step:first.step,action:first.action,stored:{hp:first.hp,energy:first.energy,enemyHp:first.enemyHp},reproduced:reproducedStep}:null};
 }
+/** Bounded structured balance challenge. The scenario is fixed; only the
+ * declared policy varies. The matrix is the controlled simulation, not a
+ * search of all possible move sequences. */
+export const CHALLENGE_LIMITS=Object.freeze({minHp:{min:0,max:108},maxTurns:{min:1,max:60}});
+export function validateChallenge(raw={}){
+ const formA=String(raw.formA??''),formB=String(raw.formB??'');
+ if(!forms.some(f=>f.id===formA)||!forms.some(f=>f.id===formB))throw Error('Choose two valid souls for the challenge.');
+ if(!ARENAS.includes(raw.arena))throw Error('Choose a valid arena.');
+ if(!Object.hasOwn(foes,raw.foe))throw Error('Choose a valid opponent.');
+ const policy=raw.policy??'any';
+ if(policy!=='any'&&!Object.hasOwn(POLICIES,policy))throw Error('Choose a declared policy.');
+ const minHp=Number(raw.minHp??0),maxTurns=Number(raw.maxTurns??60);
+ if(!Number.isInteger(minHp)||minHp<CHALLENGE_LIMITS.minHp.min||minHp>CHALLENGE_LIMITS.minHp.max)throw Error('Minimum health must be 0 to 108.');
+ if(!Number.isInteger(maxTurns)||maxTurns<CHALLENGE_LIMITS.maxTurns.min||maxTurns>CHALLENGE_LIMITS.maxTurns.max)throw Error('Maximum turns must be 1 to 60.');
+ const noAction=String(raw.noAction??'');
+ if(noAction&&!['strike','guard','a','b','fuse'].includes(noAction))throw Error('Invalid forbidden action.');
+ return {formA,formB,arena:raw.arena,foe:raw.foe,policy,minHp,maxTurns,noAction,result:'won'};
+}
+/** Parameterized SQL for the exact scenario. All four policies are returned so
+ * the comparison is controlled; the selected policy is evaluated in JS. */
+export function challengeQuery(raw){
+ const challenge=validateChallenge(raw);
+ return {challenge,sql:'SELECT e.id, e.formA, e.formB, e.arena, e.foe, e.policy, e.result, e.hp, e.enemyHp, e.energy, e.turns, e.replay FROM experiments e WHERE e.formA = ? AND e.formB = ? AND e.arena = ? AND e.foe = ? ORDER BY e.policy ASC',params:[challenge.formA,challenge.formB,challenge.arena,challenge.foe]};
+}
+export function evaluateChallenge(raw,rows){
+ const challenge=validateChallenge(raw);
+ const evaluated=(Array.isArray(rows)?rows:[]).map(row=>{
+  let actions=[];
+  try{actions=JSON.parse(row.replay).actions;}catch{}
+  const checks={
+   policy:challenge.policy==='any'||row.policy===challenge.policy,
+   won:row.result==='won',
+   hp:row.hp>=challenge.minHp,
+   turns:row.turns<=challenge.maxTurns,
+   noAction:!challenge.noAction||!actions.includes(challenge.noAction)
+  };
+  const reasons=[];
+  if(!checks.policy)reasons.push('not the selected policy');
+  if(!checks.won)reasons.push('did not win');
+  if(!checks.hp)reasons.push(`below ${challenge.minHp} HP`);
+  if(!checks.turns)reasons.push(`over ${challenge.maxTurns} turns`);
+  if(!checks.noAction)reasons.push(`used ${challenge.noAction}`);
+  return {id:row.id,policy:row.policy,policyLabel:POLICIES[row.policy],result:row.result,hp:row.hp,turns:row.turns,pass:Object.values(checks).every(Boolean),reasons};
+ });
+ const qualifying=evaluated.filter(row=>row.pass).sort((a,b)=>b.hp-a.hp||a.turns-b.turns||a.id.localeCompare(b.id));
+ return {
+  challenge,
+  scenario:{formA:challenge.formA,formB:challenge.formB,arena:challenge.arena,foe:challenge.foe},
+  pass:qualifying.length>0,
+  qualifying:qualifying.map(row=>row.id),
+  rows:evaluated,
+  limits:[
+   `Scenario fixed: ${challenge.formA} × ${challenge.formB}, ${challenge.arena}, ${challenge.foe}.`,
+   `Policy: ${challenge.policy==='any'?'any of the four declared policies':POLICIES[challenge.policy]}.`,
+   `Goal: win with at least ${challenge.minHp} health in at most ${challenge.maxTurns} turns${challenge.noAction?`, never using ${challenge.noAction}`:''}.`,
+   'The four policies are fixed. This is not a search of every move sequence, proof of optimal play, or a player win-probability estimate.'
+  ]
+ };
+}

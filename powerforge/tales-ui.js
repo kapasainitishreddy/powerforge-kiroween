@@ -1,9 +1,14 @@
 import {forms, getForm, getFoe, enemyIntent, fusionName} from './model.js';
 import {parseTale, startTale, step, replayTale, taleFrames, applyLabReplay, TALE_SCHEMA} from './tales.js';
+import {chronicleTale} from './chronicle.js';
+import {validateEvidenceEffect,CASE_EFFECT_KEY} from './case-effect.js';
 import {$, escapeHtml, download, toast, load, save} from '../shared/common.js';
 
 const KEY = 'kiroween.powerforge.tale.v1';
 let tale, record, state;
+let caseEffect = null;
+try { const raw = localStorage.getItem(CASE_EFFECT_KEY); if (raw) caseEffect = validateEvidenceEffect(JSON.parse(raw)); }
+catch { caseEffect = null; try { localStorage.removeItem(CASE_EFFECT_KEY); } catch {} }
 const label = {strike: 'Strike', guard: 'Guard', a: 'First power', b: 'Second power', fuse: 'Fuse'};
 async function boot() {
   const html = await (await fetch('tales/bell-crypt.html')).text();
@@ -35,7 +40,12 @@ function render() {
     const foe = getFoe(p.battle.foe);
     ch.innerHTML = `<p class="muted">Fight: ${escapeHtml(foe.name)} in the ${p.battle.arena}. ${escapeHtml(foe.brief)} You start at ${s.hp} health.</p><div class="tales-pair"><div class="field"><label for="pa">First soul</label><select id="pa">${opts}</select></div><div class="field"><label for="pb">Second soul</label><select id="pb">${opts}</select></div></div><button class="btn" id="pgo">Begin the fight</button>`;
     $('#pb').selectedIndex = Math.min(1, s.party.length - 1);
-    $('#pgo').addEventListener('click', e => { if (e.detail > 1) return; push({type: 'pair', a: $('#pa').value, b: $('#pb').value}); });
+    $('#pgo').addEventListener('click', e => { if (e.detail > 1) return; const evidence = $('#useCaseEvidence')?.checked ? caseEffect : null; push({type: 'pair', a: $('#pa').value, b: $('#pb').value, ...(evidence ? {evidence} : {})}); });
+    if (p.battle.foe === 'warden' && p.battle.arena === 'crypt') {
+      ch.insertAdjacentHTML('beforeend', caseEffect
+        ? `<label class="case-evidence-toggle"><input type="checkbox" id="useCaseEvidence" checked> Apply the Thirteenth Bell conclusion (${escapeHtml(caseEffect.evidenceIds.join(', '))}): ${escapeHtml(caseEffect.mechanic)}</label>`
+        : '<p class="muted">The Thirteenth Bell’s second conclusion can ward this encounter. <a href="case.html">Solve the case</a> to unlock the validated first-Guard ward.</p>');
+    }
     ch.insertAdjacentHTML('beforeend', '<div class="field"><label for="labReplay">Or use a replay found in the Forge Lab (SQL results, Download replay)</label><input type="file" id="labReplay" accept=".json,application/json"></div>');
     $('#labReplay').addEventListener('change', async ev => {
       try {
@@ -62,6 +72,7 @@ function renderFight() {
   $('#fMana').textContent = `${b.mana} / ${b.maxMana}`; $('#fManaBar').style.width = (100 * b.mana / b.maxMana) + '%';
   $('#fFoe').textContent = foe.short; $('#fFoeHp').textContent = `${b.enemyHp} / ${b.enemyMax}`; $('#fFoeBar').style.width = (100 * b.enemyHp / b.enemyMax) + '%';
   const i = enemyIntent(b); $('#fIntent').textContent = `Next: ${i.label} · ${i.damage} damage`; $('#fShield').textContent = 'Shield ' + b.shield;
+  $('#fEvidence').textContent = b.evidence ? `Case ward (${b.evidence.evidenceIds.join(', ')}): first Guard +${b.evidence.shieldBonus} shield — ${b.evidenceWardUsed ? 'used' : 'ready'}.` : 'No case evidence applied to this fight.';
   const cost = {a: a.cost, b: c.cost, fuse: 31};
   const names = {strike: 'Strike (free)', guard: 'Guard (+energy)', a: `${a.symbol} ${a.title} (${a.cost})`, b: `${c.symbol} ${c.title} (${c.cost})`, fuse: `Fuse (31)`};
   $('#fActions').innerHTML = ['strike', 'guard', 'a', 'b', 'fuse'].map(x => `<button class="btn secondary" data-act="${x}" ${cost[x] && b.mana < cost[x] ? 'disabled' : ''}>${escapeHtml(names[x])}</button>`).join('');
@@ -87,6 +98,10 @@ $('#taleComic').addEventListener('click', () => {
   const body = frames.map(f => `<section class="${f.kind}"><h2>${escapeHtml(f.title)}</h2><p>${escapeHtml(f.text.replace(/\[\[([^\]]+)\]\]/g, '').trim())}</p></section>`).join('');
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(tale.title)}: a PowerForge tale</title><style>body{font-family:system-ui;background:#0d0b16;color:#f4edf1;margin:0}main{max-width:650px;margin:auto;padding:24px}section{border:1px solid #7f769a;margin:10px 0;padding:18px;border-radius:12px}section.battle{border-color:#c98a4b}h2{margin:0 0 8px;font-size:1rem}p{white-space:pre-wrap;line-height:1.6;margin:0}</style></head><body><main><small>POWERFORGE FORGE TALES</small><h1>${escapeHtml(tale.title)}</h1>${body}</main></body></html>`;
   download('powerforge-tale-comic.html', html, 'text/html'); toast('Tale exported as a comic strip.');
+});
+$('#taleChronicle').addEventListener('click', () => {
+  try { const project = chronicleTale(tale, record); download('powerforge-tale-chronicle.json', project); toast('Verified tale chronicle exported with exact evidence and turn citations.'); }
+  catch (err) { toast('Chronicle export failed: ' + err.message); }
 });
 const saved = (() => { try { return load(KEY, null); } catch { return null; } })();
 boot().then(() => { if (saved && saved.title === tale.title && saved.record) begin(tale, saved.record); }).catch(err => toast('Could not load the tale: ' + err.message));

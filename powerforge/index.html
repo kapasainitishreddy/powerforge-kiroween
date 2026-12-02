@@ -73,6 +73,13 @@
 <div id="forkBlock"><h3 style="margin:22px 0 6px">Fork the fight</h3><p class="muted">Pick any move of your recorded battle. PowerForge replays the real rules for every other move, shows where each leads, and says why.</p><div class="row"><label class="muted" for="forkTurn">Move</label><select id="forkTurn" aria-label="Move to change"></select><button class="btn secondary" id="forkShow">Show alternatives</button><button class="btn ghost" id="forkFind">Find the turning point</button></div><div class="fork-result" id="forkResult" aria-live="polite"></div></div>
 </section>
 <div role="region" aria-label="Illustrated battle chronicle" class="combat-comic" id="battleComic"></div>
+<section class="audit" id="expeditionComicBlock" hidden aria-labelledby="expeditionComicHeading">
+ <div class="between"><div><span class="eyebrow">THE ASHBOUND ROAD / VERIFIED COMIC</span><h3 class="display" id="expeditionComicHeading" style="margin:4px 0 0">All three encounters, frame by frame.</h3></div><button class="btn secondary" id="exportExpeditionComic" type="button">Export offline expedition comic</button></div>
+ <p class="muted">Rebuilt by strict expedition replay. Every encounter, resulting health total and rest/press choice is derived from the recorded actions; nothing is trusted from saved stats.</p>
+ <div class="row"><label for="expeditionJump">Jump to recorded turn</label><select id="expeditionJump"></select><button class="btn ghost" id="expeditionJumpGo" type="button">Jump</button><button class="btn ghost" id="expeditionLive" type="button">Back to live</button></div>
+ <div class="recap" id="expeditionScrub" tabindex="-1" aria-live="polite" hidden></div>
+ <div id="expeditionComic" class="combat-comic"></div>
+</section>
 </div>
 </section>
 </main>

@@ -1,6 +1,7 @@
 import {undoable,transition} from '../shared/product-ui/interactions.js';
 import {forms,getForm,createBattle,enemyIntent,act,fusionName,fusionDescriptions,replayBattle,runExperiment,getFoe,battleTimeline,createExpedition,replayExpedition,getDifficulty} from './model.js';
 import {chronicleProject,chronicleExpedition,comicFrames} from './chronicle.js';
+import {buildExpeditionComic,expeditionComicHtml} from './expedition-comic.js';
 import {forkOutcomes,turningPoint,forkRecord,actionName,FINISH_POLICY} from './fork.js';
 import {SCENES,sceneFor,artPath,embedScenes} from './comic-art.js';
 import {$,escapeHtml,download,toast,load,save} from '../shared/common.js';
@@ -12,12 +13,12 @@ const expedKey='kiroween.powerforge.expedition.v1';
 registerCues({awaken:'assets/audio/awaken.ogg',strike:'assets/audio/strike.ogg',hit:'assets/audio/hit.ogg',guard:'assets/audio/guard.ogg',spell:'assets/audio/spell.ogg',sacrifice:'assets/audio/sacrifice.ogg',victory:'assets/audio/victory.ogg',defeat:'assets/audio/defeat.ogg'});
 installAudioToggle();
 let cueSeen={key:'',n:0,status:''};
-let exped=null,expedState=null;
+let exped=null,expedState=null,expeditionComicData=null,expedScrub=null;
 function startRoad(){
  exped=createExpedition($('#formA').value,$('#formB').value,2,$('#expeditionDifficulty').value);
  expedState=replayExpedition(exped);
  battle=expedState.battles[expedState.battles.length-1];
- scrubIndex=null;
+ scrubIndex=null;expedScrub=null;
  configure();
 }
 function refreshRoad(){
@@ -52,6 +53,28 @@ if(!record.config.foe)$('#foe').value='colossus';
 function configure(){$('#foeBrief').textContent=getFoe($('#foe').value).brief;const a=getForm($('#formA').value),b=getForm($('#formB').value);$('#sourceCards').innerHTML=[a,b].map(f=>`<div class="source"><div class="symbol">${escapeHtml(f.symbol)}</div><strong>${escapeHtml(f.name)}</strong><p>${escapeHtml(f.origin)} · ${escapeHtml(f.description)}</p></div>`).join('');const name=fusionName(a.id,b.id);$('#fusionTitle').textContent=name;$('#fusionDesc').textContent=`${a.title} × ${b.title}. ${fusionDescriptions[name]} Repeatable outcomes, not arbitrary AI narration.`;
  const activeName=fusionName(battle.formA,battle.formB);const pending=a.id!==battle.formA||b.id!==battle.formB;const status=pending?`Pending pairing. Applies when you start a new chimera. Active encounter: ${escapeHtml(activeName)}.`:`Active encounter pairing. These mechanics are live in battle now.`;
  $('#stitchMap').innerHTML=`<div class="stitch-status">${status}</div>`+[a,b].map(f=>`<div class="stitch-source"><span class="symbol" aria-hidden="true">${escapeHtml(f.symbol)}</span><div><strong>${escapeHtml(f.title)}</strong><p>${escapeHtml(f.description)}</p><small>${escapeHtml(f.type)} mechanic · costs ${f.cost} energy</small></div></div>`).join('')+`<div class="stitch-result"><span aria-hidden="true">✦</span><div><strong>${escapeHtml(name)}</strong><p>${escapeHtml(fusionDescriptions[name])}</p><small>Every line above is enforced by the deterministic rules engine in battle; this is an inspection of real mechanics, not generated narration.</small></div></div>`;}
+function renderExpeditionScrub(){
+ const view=$('#expeditionScrub');
+ if(!expedScrub||!expeditionComicData){view.hidden=true;return;}
+ const encounter=expeditionComicData.encounters.find(e=>e.leg===expedScrub.leg);
+ const turn=encounter?.turns.find(t=>t.turn===expedScrub.turn);
+ if(!encounter||!turn){view.hidden=true;return;}
+ view.hidden=false;
+ view.innerHTML=`<strong>Encounter ${encounter.leg} · Turn ${turn.turn} (recorded).</strong><p>${escapeHtml(encounter.foeName)} · ${turn.state.hp} / ${turn.state.maxHp} health · ${turn.state.mana} energy · shield ${turn.state.shield} · ${escapeHtml(encounter.foeName)} ${turn.state.enemyHp} / ${turn.state.enemyMax} · ${escapeHtml(turn.state.status)}</p><ol class="battle-log">${turn.lines.map(line=>`<li>${escapeHtml(line)}</li>`).join('')}</ol><p class="muted">Read-only recorded turn from the strict expedition replay. Use Back to live to return to the current encounter.</p>`;
+}
+function renderExpeditionComic(){
+ const block=$('#expeditionComicBlock');
+ block.hidden=!exped;
+ if(!exped)return;
+ try{
+  const comic=buildExpeditionComic(exped);expeditionComicData=comic;
+  const select=$('#expeditionJump'),previous=select.value;
+  select.innerHTML=comic.encounters.flatMap(e=>e.turns.map(t=>`<option value="${e.leg}:${t.turn}">Encounter ${e.leg} · Turn ${t.turn} — ${escapeHtml(e.foeName)}</option>`)).join('');
+  if(previous&&[...select.options].some(o=>o.value===previous))select.value=previous;
+  $('#expeditionComic').innerHTML=comic.encounters.map(e=>`<section class="expedition-encounter"><h4>Encounter ${e.leg}: ${escapeHtml(e.foeName)}</h4><p class="muted">${escapeHtml(e.arena)} · ${e.played?`${escapeHtml(e.result)} at ${e.hp} / ${e.maxHp} health`:'Not reached'}</p>${e.turns.map(t=>`<article class="comic-frame"><span>ENCOUNTER ${e.leg} · TURN ${t.turn}</span>${t.lines.map(line=>`<p>${escapeHtml(line)}</p>`).join('')}<small>After this turn: ${t.state.hp} / ${t.state.maxHp} health · ${t.state.mana} energy · shield ${t.state.shield} · ${escapeHtml(e.foeName)} ${t.state.enemyHp} / ${t.state.enemyMax} · ${escapeHtml(t.state.status)}</small></article>`).join('')}${comic.choices.filter(c=>c.afterLeg===e.leg).map(c=>`<p class="callout"><strong>${escapeHtml(c.label)}:</strong> next road state ${c.hp} health, ${c.mana} energy, ${c.shield} shield.</p>`).join('')}</section>`).join('');
+  renderExpeditionScrub();
+ }catch(error){$('#expeditionComic').textContent='Expedition comic could not be verified: '+error.message;}
+}
 function render(){const a=getForm(battle.formA),b=getForm(battle.formB);$('#round').textContent='TURN '+String(battle.turn).padStart(2,'0');$('#playerHealth').textContent=`${battle.hp} / ${battle.maxHp}`;$('#enemyHealth').textContent=`${battle.enemyHp} / ${battle.enemyMax}`;$('#mana').textContent=`${battle.mana} / ${battle.maxMana}`;$('#playerHpBar').style.width=100*battle.hp/battle.maxHp+'%';$('#enemyHpBar').style.width=100*battle.enemyHp/battle.enemyMax+'%';$('#manaBar').style.width=battle.mana+'%';$('#shield').textContent=`Shield ${battle.shield}`;$('#intent').textContent=battle.status==='fighting'?`Next: ${enemyIntent(battle).label} · ${Math.round(enemyIntent(battle).damage*(battle.dmgMul||1))} damage${enemyIntent(battle).note?' · '+enemyIntent(battle).note:''}`:'Encounter ended';{const f=getFoe(battle.foe);$('#foeName').textContent=f.name;$('#foeShort').textContent=f.short;$('#arenaLabel').textContent=f.short+' encounter · scene art from the battle chronicle';}
  $('#heroGlyph').textContent=a.symbol;$('#abilityA').textContent=`${a.symbol} ${a.title} · ${a.cost} energy`;$('#abilityB').textContent=`${b.symbol} ${b.title} · ${b.cost} energy`;$('#fusionBtn').textContent=`✦ ${fusionName(a.id,b.id)} · 31 energy`;
  const last=battle.logs[0];$('#outcome').textContent=battle.status==='won'?'Victory. Your creation survives. '+last:battle.status==='lost'?'Defeat. Every creation has a weakness. '+last:last;
@@ -86,13 +109,21 @@ function render(){const a=getForm(battle.formA),b=getForm(battle.formB);$('#roun
  $('#exportLog').textContent=exped?'Export expedition':'Export battle';
  if(!save(replayKey,record)||(exped&&!save(expedKey,exped)))toast('Storage unavailable. Export the replay to keep it.');
  $('#replayProof').textContent=exped?exped.actions.length+' validated actions across '+expedState.battles.length+' encounter'+(expedState.battles.length>1?'s':'')+' · expedition state rebuilt from rules, never trusted from imported stats':record.actions.length+' validated actions · state rebuilt from rules, never trusted from imported stats';
+ renderExpeditionComic();
 }
 for(const id of ['formA','formB'])$('#'+id).addEventListener('change',configure);
 $('#foe').addEventListener('change',configure);$('#arena').addEventListener('change',configure);
 $('#start').addEventListener('click',()=>{const previous=structuredClone(record);undoable('New experiment started',()=>{record=previous;battle=replayBattle(record);for(const [field,value] of Object.entries(record.config))$('#'+field).value=value;configure();render();});record={schema:'powerforge-replay-v1',rules:3,config:{formA:$('#formA').value,formB:$('#formB').value,arena:$('#arena').value,foe:$('#foe').value},actions:[]};exped=null;expedState=null;battle=replayBattle(record);scrubIndex=null;configure();render();toast('New chimera created.');});
-document.querySelectorAll('[data-action]').forEach(btn=>btn.addEventListener('click',event=>{if(event.detail>1)return;const action=btn.dataset.action;const next=act(battle,action);if(next.turn!==battle.turn||next.status!==battle.status){if(exped){exped.actions.push(action);refreshRoad();}else{record.actions.push(action);battle=next;}}scrubIndex=null;render();}));
+document.querySelectorAll('[data-action]').forEach(btn=>btn.addEventListener('click',event=>{if(event.detail>1)return;const action=btn.dataset.action;const next=act(battle,action);if(next.turn!==battle.turn||next.status!==battle.status){if(exped){exped.actions.push(action);refreshRoad();}else{record.actions.push(action);battle=next;}}scrubIndex=null;expedScrub=null;render();}));
 $('#startExpedition').addEventListener('click',()=>{startRoad();render();toast('The '+getDifficulty(exped.config.difficulty).label+' opens: three encounters, one survivor.');});
-for(const [id,choice] of [['chooseRest','@rest'],['choosePress','@press']])$('#'+id).addEventListener('click',()=>{if(!exped||expedState.status!=='intermission')return;exped.actions.push(choice);refreshRoad();render();toast(choice==='@rest'?'The ember is bound. Your creature recovers fully.':'You press on. +20 shield at the next awakening.');});
+$('#expeditionJumpGo').addEventListener('click',()=>{const [leg,turn]=$('#expeditionJump').value.split(':').map(Number);if(!leg||!Number.isInteger(turn))return;expedScrub={leg,turn};renderExpeditionScrub();$('#expeditionScrub').focus();});
+$('#expeditionLive').addEventListener('click',()=>{expedScrub=null;renderExpeditionScrub();});
+$('#exportExpeditionComic').addEventListener('click',async()=>{
+ if(!exped)return;
+ try{const comic=expeditionComicData||buildExpeditionComic(exped);const art=await embedScenes();download('powerforge-expedition-comic.html',expeditionComicHtml(comic,{art}),'text/html');toast(art?'Offline expedition comic exported with embedded art and attribution.':'Offline expedition comic exported without art; attribution is still included.');}
+ catch(error){toast('Expedition comic export failed: '+error.message);}
+});
+for(const [id,choice] of [['chooseRest','@rest'],['choosePress','@press']])$('#'+id).addEventListener('click',()=>{if(!exped||expedState.status!=='intermission')return;exped.actions.push(choice);refreshRoad();expedScrub=null;render();toast(choice==='@rest'?'The ember is bound. Your creature recovers fully.':'You press on. +20 shield at the next awakening.');});
 $('#exportLog').addEventListener('click',()=>exped?download('powerforge-expedition.json',exped):download('powerforge-battle.json',record));
 try{const savedExped=localStorage.getItem(expedKey);if(savedExped){const e=JSON.parse(savedExped);const st=replayExpedition(e);if(e.config.formA===$('#formA').value&&e.config.formB===$('#formB').value){exped=e;expedState=st;battle=st.battles[st.battles.length-1];$('#expeditionDifficulty').value=e.config.difficulty||'ashen';}else localStorage.removeItem(expedKey);}}catch{}
 configure();render();
@@ -117,7 +148,7 @@ $('#importReplay').addEventListener('change', async e => {
   try {
     const file=e.target.files[0];if(!file)return;if(file.size>100000)throw new Error('Replay is too large.');
     const candidate=JSON.parse(await file.text());
-    if(candidate.schema==='powerforge-expedition-v1'){const st=replayExpedition(candidate);exped=candidate;expedState=st;battle=st.battles[st.battles.length-1];scrubIndex=null;$('#expeditionDifficulty').value=candidate.config.difficulty||'ashen';configure();render();toast('Expedition verified from its actions.');return;}
+    if(candidate.schema==='powerforge-expedition-v1'){const st=replayExpedition(candidate);exped=candidate;expedState=st;battle=st.battles[st.battles.length-1];scrubIndex=null;expedScrub=null;$('#expeditionDifficulty').value=candidate.config.difficulty||'ashen';configure();render();toast('Expedition verified from its actions.');return;}
     const verified=replayBattle(candidate);
     record=candidate;battle=verified;scrubIndex=null;exped=null;expedState=null;
     for(const [field,value] of Object.entries(record.config))$('#'+field).value=value;
@@ -126,7 +157,7 @@ $('#importReplay').addEventListener('change', async e => {
 });
 $('#undoTurn').addEventListener('click',()=>{
   if(!(exped?exped.actions.length:record.actions.length))return toast('No action to undo.');
-  if(exped){exped.actions.pop();refreshRoad();}else{record.actions.pop();battle=replayBattle(record);}scrubIndex=null;render();});
+  if(exped){exped.actions.pop();refreshRoad();}else{record.actions.pop();battle=replayBattle(record);}scrubIndex=null;expedScrub=null;render();});
 $('#compareBuilds').addEventListener('click',()=>{
   const arena=$('#arena').value;
   const results=forms.map(f=>runExperiment($('#formA').value,f.id,arena,$('#foe').value));

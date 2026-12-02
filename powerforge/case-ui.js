@@ -1,4 +1,5 @@
 import {EVIDENCE,QUERIES,emptyLog,loadLog,recordQueryResult,accuse,suggestQuestion,sceneUnlocked,secondSceneUnlocked,timeline} from './case-model.js';
+import {caseConclusion,CASE_EFFECT_KEY} from './case-effect.js';
 import {escapeHtml} from '../shared/common.js';
 const $=id=>document.getElementById(id),KEY='kiroween.powerforge.case.v1';
 let log=(()=>{try{return loadLog(localStorage.getItem(KEY));}catch{return emptyLog();}})(),worker=null;
@@ -27,6 +28,8 @@ function renderLog(){
  const stageOne=$('stageOneStatus');stageOne.textContent=stage1done?'✓ Stage 1 solved. See your discovery below.':'Stage 1: Find three facts that solve the case.';stageOne.className='stage-status '+(stage1done?'complete':'pending');
  const stageTwo=$('stageTwoStatus');stageTwo.textContent=stage2done?'✓ Stage 2 solved. The case is complete.':'Cite three discovered facts that point at one person, then name them.';stageTwo.className='stage-status '+(stage2done?'complete':'pending');
  $('caseScene').hidden=!stage1done;$('stage2').hidden=!stage1done;$('caseScene2').hidden=!stage2done;
+ const effect=caseConclusion(log);$('caseConclusionCard').hidden=!effect;
+ if(effect)$('caseConclusionText').textContent=effect.conclusion+' '+effect.evidenceIds.join(', ')+' · '+effect.mechanic;
  renderTimeline();
 }
 for(const [k,q] of Object.entries(QUERIES)){const o=document.createElement('option');o.value=k;o.textContent=q.label;$('caseQuery').append(o);}
@@ -50,6 +53,12 @@ $('caseSuggest').onclick=()=>{const s=suggestQuestion(log);if(!s){$('caseStatus'
 $('caseForm').onsubmit=e=>{e.preventDefault();worker?.postMessage({type:'query',name:$('caseQuery').value,value:$('caseValue').value});};
 $('accuseForm').onsubmit=e=>{e.preventDefault();const r=accuse(log,[$('acc1').value,$('acc2').value,$('acc3').value]);if(r.ok){log=r.log;save();renderLog();$('accuseStatus').textContent='The case holds. ✓';}else $('accuseStatus').textContent=r.error;};
 $('culpritForm').onsubmit=e=>{e.preventDefault();const r=accuse(log,[$('cul1').value,$('cul2').value,$('cul3').value],2);if(r.ok){log=r.log;save();renderLog();$('culpritStatus').textContent='Warden Pell. The case holds. ✓';}else $('culpritStatus').textContent=r.error;};
-$('logReset').onclick=()=>{log=emptyLog();save();renderLog();$('accuseStatus').textContent='';$('culpritStatus').textContent='';$('caseResults').replaceChildren();$('caseShow').hidden=true;};
+$('logReset').onclick=()=>{log=emptyLog();save();renderLog();$('accuseStatus').textContent='';$('culpritStatus').textContent='';$('caseResults').replaceChildren();$('caseShow').hidden=true;$('caseConclusionStatus').textContent='';};
 $('acc1').oninput=updateAccusationFeedback;$('acc2').oninput=updateAccusationFeedback;$('acc3').oninput=updateAccusationFeedback;
 $('cul1').oninput=updateCulpritFeedback;$('cul2').oninput=updateCulpritFeedback;$('cul3').oninput=updateCulpritFeedback;
+$('caseUseConclusion').onclick=()=>{
+ const effect=caseConclusion(log);
+ if(!effect){$('caseConclusionStatus').textContent='Solve both case questions before carrying the conclusion into a fight.';return;}
+ try{localStorage.setItem(CASE_EFFECT_KEY,JSON.stringify(effect));$('caseConclusionStatus').textContent='Conclusion saved. In Forge Tales, the Mirror Warden setup will offer the validated first-Guard ward.';}
+ catch{$('caseConclusionStatus').textContent='Could not save the conclusion in this browser.';}
+};

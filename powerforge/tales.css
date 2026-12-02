@@ -9,3 +9,5 @@
 @media(max-width:560px){.tales-pair{grid-template-columns:1fr}}
 .tales .actions{margin-top:14px}
 .tales .health-grid{margin-bottom:6px}
+.case-evidence-toggle{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:12px;background:#16302b55;font-size:13px;line-height:1.5}
+.case-evidence-toggle input{width:20px;height:20px;flex:none;margin-top:2px}

@@ -1,4 +1,4 @@
-import {LAB_VERSION,POLICIES,MATRIX_SIZE,configurations,simulate,verifyExperiment,filterQuery} from './forge-lab-model.js';
+import {LAB_VERSION,POLICIES,MATRIX_SIZE,configurations,simulate,verifyExperiment,filterQuery,challengeQuery} from './forge-lab-model.js';
 import {RULES_VERSION} from './model.js';
 export function createLabDatabase(SQL){
  const db=new SQL.Database();
@@ -16,6 +16,13 @@ export function populateLab(db,{progress=()=>{}}={}){
  catch(e){db.run('ROLLBACK');throw e;}finally{insert.free();step.free();}
 }
 export function queryLab(db,filters){const q=filterQuery(filters),stmt=db.prepare(q.sql),rows=[];try{stmt.bind(q.params);while(stmt.step())rows.push(stmt.getAsObject());}finally{stmt.free();}return {...q,total:rows.length,rows};}
+/** Exact-scenario rows for a controlled challenge. The replay JSON is used only
+ * for the no-action check; opening a result re-verifies it through selectReplay. */
+export function challengeRows(db,raw){
+ const q=challengeQuery(raw),stmt=db.prepare(q.sql),rows=[];
+ try{stmt.bind(q.params);while(stmt.step())rows.push(stmt.getAsObject());}finally{stmt.free();}
+ return rows;
+}
 export function selectReplay(db,id){
  if(typeof id!=='string'||id.length>150)throw Error('Invalid experiment id');
  const stmt=db.prepare('SELECT * FROM experiments WHERE id = ?');let r;
