@@ -67,4 +67,3 @@ test('Forge Tales Bell Inquest selectors use querySelector IDs',()=>{
   assert.ok(!js.includes(`$('${id}')`),'tales-ui.js must not pass bare '+id+' to querySelector');
  }
 });
-
