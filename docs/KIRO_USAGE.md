@@ -1,5 +1,15 @@
 # How PowerForge used Kiro
 
+## Bell Inquest selector correction · December 2, 2026
+
+Codex's real browser run of `008921368d981c584060921b00a85cd6ee448a29` found the Bell Inquest panel never appeared. Root cause: `tales-ui.js` imports `$` from `shared/common.js`, where it is `document.querySelector`, but the new calls passed bare IDs (`$('inquestPanel'`, `$('inquestCompare')`, `$('inquestReceipt')`, `$('inquestStatus')`, `$('inquestResult')`). Those are tag selectors, not ID lookups.
+
+- **Fix:** every Bell Inquest reference now uses `$('#...')`. Behavior, expected deltas, receipt contents and the normal case-to-combat path are unchanged.
+- **Regression:** `tests/powerforge-selector-wiring.test.mjs` now also rejects bare ID calls in querySelector modules and has a specific Bell Inquest selector contract test. The service-worker cache moved to `powerforge-bell-inquest-selector-v1` so the corrected module is re-fetched.
+- **Checks:** `npm test` 194 passing (11 suites); `npm run build` passes; `node --check` on the corrected UI and guard test passes; 75 cached assets serve with 0 failures; `git diff --check` passes. The sandbox Chromium retry was skipped per instruction; Codex reruns the committed browser acceptance.
+- **Commit:** [fb96209](https://github.com/kapasainitishreddy/powerforge-kiroween/commit/fb96209a1898fd1d261282efb2bfffc9b10bd0f6). No push, deploy, publish or submission.
+- **Kiro estimate (assistant judgment, not metered):** one focused selector diagnosis/fix loop. Exact credit use is not exposed and is not claimed.
+
 ## Bell Inquest paired comparison · December 2, 2026
 
 Amazon Ergo created `feature/bell-inquest` from the clean tracked base `309c0298e98959cbc80662ef42ef447468de8bca` and implemented the paired Bell Inquest without pushing, publishing or opening a PR. Existing judge paths, rule versions and older imports are unchanged.

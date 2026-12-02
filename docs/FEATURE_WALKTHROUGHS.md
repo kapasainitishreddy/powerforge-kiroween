@@ -86,10 +86,10 @@ These notes cover the three features added on `feature/chronicle-studio` after t
 
 ## Verification log
 
-- `npm test`: 193 tests, 193 pass, 0 fail (11 suites).
+- `npm test`: 194 tests, 194 pass, 0 fail (11 suites).
 - `npm run build`: `Built PowerForge into public/`.
 - `node --check` on every new/modified module, including the exporter and browser script: pass.
-- Local HTTP cache check: 73 files, 0 failures; studio page 200.
+- Local HTTP cache check: 75 files, 0 failures; studio page 200.
 - `git diff --check`: run before commit; no whitespace errors.
 - Browser acceptance script: `tests/powerforge-acceptance.browser.cjs`, syntax-checked. A real Chromium launch was attempted with the sandbox's Playwright and Chrome for Testing binary. The browser process crashed in this sandbox (`chrome_crashpad_handler`/SIGTRAP), so **no real-browser pass is claimed here**. The script is the runnable local acceptance for Codex; it starts the repo server when `BASE_URL` is absent, supports `PLAYWRIGHT_MODULE`, `BROWSERS`, per-browser executable overrides and `FORGE_ARTIFACTS`, and checks all three workflows at 390 and 1280 widths.
 - Bell Inquest acceptance: `tests/bell-inquest.browser.cjs`, syntax-checked, for the normal case-to-combat paired comparison and receipt.
