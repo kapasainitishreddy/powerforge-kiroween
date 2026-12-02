@@ -1,2 +1,6 @@
 #caseResults table{width:100%;border-collapse:collapse;margin:12px 0}#caseResults th,#caseResults td{text-align:left;padding:8px;border-bottom:1px solid #ffffff22;vertical-align:top}#caseSql{white-space:pre-wrap;overflow-wrap:anywhere}#logList{padding-left:20px;line-height:1.7}#caseScene{margin-top:16px;padding:16px;border:1px solid #adcfc2;border-radius:12px}.case-file input{min-height:44px}
 #stage2{margin-top:28px}#caseScene h2,#caseScene2 h2{margin-top:0}
+.stage-status{padding:8px 12px;border-radius:8px;margin:12px 0;font-weight:500}.stage-status.pending{background-color:#1a3a42;color:#adcfc2;border:1px solid #2a5a62}.stage-status.complete{background-color:#2a4a3a;color:#a8d8b0;border:1px solid #3a6a4a}
+fieldset{border:none;padding:0;margin:0}.case-file fieldset legend{font-weight:600;display:block;margin-bottom:12px;font-size:0.95em}.case-file fieldset legend{color:#f6f1ed}
+.form-feedback{font-size:0.9em;color:#adcfc2;margin:8px 0;min-height:1.4em}
+
