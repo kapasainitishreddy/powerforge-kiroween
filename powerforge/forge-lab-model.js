@@ -66,19 +66,22 @@ export function verifyTrace(row){
 
 /** Compare the stored SQLite summary and ordered trace with the existing simulator. Never trusts stored statistics. */
 export function inspectEvidence(stored,trace){
+ const storedResult={id:stored.id,turns:stored.turns,result:stored.result};
  let replay;
- try{replay=typeof stored.replay==='string'?JSON.parse(stored.replay):stored.replay;}catch{return {stored:{id:stored.id,turns:stored.turns,result:stored.result},reproduced:null,verified:false,mismatch:'Stored replay JSON is unreadable',traceDetail:null};}
- if(!replay||!Array.isArray(replay.actions))return {stored:{id:stored.id,turns:stored.turns,result:stored.result},reproduced:null,verified:false,mismatch:'Stored replay is malformed',traceDetail:null};
+ try{replay=typeof stored.replay==='string'?JSON.parse(stored.replay):stored.replay;}catch{return {stored:storedResult,reproduced:null,verified:false,mismatch:'Stored replay JSON is unreadable',traceDetail:null};}
+ if(!replay||!Array.isArray(replay.actions))return {stored:storedResult,reproduced:null,verified:false,mismatch:'Stored replay is malformed',traceDetail:null};
  const row={...stored,replay,trace};
  let state=null,summaryError='',traceError='';
  try{state=verifyExperiment(row);}catch(e){summaryError=e.message;}
  try{verifyTrace(row);}catch(e){traceError=e.message;}
  if(!state)try{state=replayBattle(replay);}catch{}
- const reproduced=state?{id:[stored.formA,stored.formB,stored.arena,stored.foe,stored.policy].join(':'),turns:replay.actions.length,result:state.status==='fighting'?'timeout':state.status,hp:state.hp,enemyHp:state.enemyHp,energy:state.mana}:null;
+ const expectedId=state&&Object.hasOwn(POLICIES,stored.policy)?[replay.config.formA,replay.config.formB,replay.config.arena,replay.config.foe,stored.policy].join(':'):null;
+ const reproduced=state?{id:expectedId,turns:replay.actions.length,result:state.status==='fighting'?'timeout':state.status,hp:state.hp,enemyHp:state.enemyHp,energy:state.mana}:null;
  const first=Array.isArray(trace)&&trace.length?trace[0]:null;
  let reproducedStep=null;
  if(first&&replay.actions.length){
   try{let s=createBattle(replay.config.formA,replay.config.formB,replay.config.arena,replay.config.foe||'colossus',replay.rules??1);s=act(s,replay.actions[0]);reproducedStep={step:1,action:replay.actions[0],hp:s.hp,energy:s.mana,enemyHp:s.enemyHp};}catch{}
  }
- return {stored:{id:stored.id,turns:stored.turns,result:stored.result},reproduced,verified:!summaryError&&!traceError,mismatch:summaryError||traceError||null,traceDetail:first?{step:first.step,action:first.action,stored:{hp:first.hp,energy:first.energy,enemyHp:first.enemyHp},reproduced:reproducedStep}:null};
+ const mismatch=summaryError||traceError||(stored.id!==expectedId?'Experiment ID does not match the replay configuration and policy.':null);
+ return {stored:storedResult,reproduced,verified:!mismatch,mismatch,traceDetail:first?{step:first.step,action:first.action,stored:{hp:first.hp,energy:first.energy,enemyHp:first.enemyHp},reproduced:reproducedStep}:null};
 }

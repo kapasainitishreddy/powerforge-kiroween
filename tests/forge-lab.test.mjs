@@ -46,6 +46,8 @@ test('inspect replay evidence reads real SQLite rows and reports a stored trace 
  for(const a of r.trace)local.run('INSERT INTO actions VALUES (?,?,?,?,?,?)',[r.id,a.step,a.action,a.hp,a.energy,a.enemyHp]);
  const clean=readStoredEvidence(local,r.id),ok=inspectEvidence(clean.summary,clean.trace);
  assert.equal(ok.verified,true);assert.equal(ok.mismatch,null);assert.equal(ok.reproduced.id,r.id);assert.equal(ok.reproduced.turns,r.turns);assert.equal(ok.reproduced.result,r.result);assert.equal(ok.traceDetail.reproduced.hp,r.trace[0].hp);
+ const wrongId=inspectEvidence({...clean.summary,id:'unexpected'},clean.trace);
+ assert.equal(wrongId.verified,false);assert.match(wrongId.mismatch,/Experiment ID/);assert.equal(wrongId.reproduced.id,r.id);
  local.run('UPDATE actions SET hp = hp + 1 WHERE experiment_id = ? AND step = 1',[r.id]);
  const stored=readStoredEvidence(local,r.id),bad=inspectEvidence(stored.summary,stored.trace);
  assert.equal(bad.verified,false);assert.match(bad.mismatch,/Trace/);assert.equal(bad.stored.id,r.id);assert.equal(bad.reproduced.turns,r.turns);

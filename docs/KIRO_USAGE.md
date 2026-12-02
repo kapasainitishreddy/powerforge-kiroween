@@ -1,5 +1,11 @@
 # How PowerForge used Kiro
 
+## Forge Lab replay evidence · December 2, 2026
+
+Amazon Ergo in Kiro Web built **Inspect replay evidence**. The worker reads a selected experiment and its ordered action trace from the actual local SQLite tables. The inspector compares the stored summary with a run of the battle simulator and checks the stored step sequence. It shows a mismatch if either check fails. Kiro added a regression using an intentionally incorrect statistic in a test database and recorded a passing 144-test run and build. [Kiro commit](https://github.com/kapasainitishreddy/powerforge-kiroween/commit/9abe93d53024f4bd8f855ca2a204d18731cd05f9) · [Kiro session](https://app.kiro.dev/session/d32da725-97cb-4eb6-846a-aa40e4578bed)
+
+Codex reviewed the result, added the experiment identity check, prevented stale results from reappearing after filter or page changes, and kept both comparison column headings available at phone width.
+
 Private draft for the submission's Kiro fields. Every row says what was used and what was not.
 
 | Kiro feature | Used? | How it was used | Why it mattered / evidence |
