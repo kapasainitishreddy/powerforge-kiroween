@@ -1,5 +1,15 @@
 # How PowerForge used Kiro
 
+## Chronicle Studio accessibility refinement · December 2, 2026
+
+One evidence-based judge-focused loop on the existing `feature/chronicle-studio` branch. I re-read the category spec, current implementation, tests and diff, then fixed the single clearest gap: every panel rendered the same three control names ("Edit panel", "Approve panel", "Remove panel"). A screen-reader user navigating by control could not tell which panel a button acted on.
+
+- **Exact change:** added `panelActionLabel(action, panel, index)` in `powerforge/chronicle-studio.js` and bound it to `aria-label` on the three panel actions in `chronicle-studio-ui.js`. Names now include position and title, for example "Edit panel 2: Turn 2: the fusion"; visible labels are unchanged and the visible text remains a prefix of the accessible name. Empty titles fall back to "Untitled panel". No new feature, dependency or export change.
+- **Focused regressions:** `tests/powerforge-chronicle-studio.test.mjs` now has 15 tests. New coverage checks distinct names for identical titles, the empty-title fallback, and that all three rendered panel-action buttons carry the context-rich `aria-label`.
+- **Checks:** `npm test` 162 passing (161 before this loop); `npm run build` passes; `node --check` on both studio modules passes; existing local HTTP check served all 71 cached assets with zero failures and the studio page returned 200; `git diff --check` passes. Diff review showed only the helper, its three bindings and tests.
+- **Commit:** [90c3c80](https://github.com/kapasainitishreddy/powerforge-kiroween/commit/90c3c80382c96ea974e056a74ab341a32442a20c). No push, deploy, publish, visibility change, submission, external model or browser harness.
+- **Kiro credit estimate for this refinement (assistant estimate, not metered):** roughly 5–10 credits for one focused edit/test/commit loop. This is separate from account-verified usage. The account-side figure supplied for this session is 34.81 credits previously verified for category use, leaving 765.19 under the 800 cap; I did not independently re-check the account meter.
+
 ## Chronicle Studio · December 2, 2026
 
 Amazon Ergo in Kiro Web built **Chronicle Studio** (`powerforge/chronicle-studio.html`, `chronicle-studio.js`, `chronicle-studio-ui.js`, `chronicle-studio.css`). It turns a replay-verified battle into accessible, editable panel-by-panel story evidence with event provenance and explicit limits.
