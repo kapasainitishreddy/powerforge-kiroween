@@ -1,0 +1,34 @@
+/** The Thirteenth Bell: a small evidence case solved with three fixed, parameterized SQL queries. No free-form SQL. */
+export const CASE_VERSION='powerforge-case-v2';
+const ACCEPTED_VERSIONS=['powerforge-case-v1','powerforge-case-v2'];
+export const EVIDENCE=[
+ {id:'EV-01',witness:'Bellringer Orsa',place:'North Tower',hour:11,claim:'Rang twelve strokes alone.',signed:1},
+ {id:'EV-02',witness:'Warden Pell',place:'Cathedral Gate',hour:12,claim:'Heard a thirteenth stroke after the twelfth.',signed:1},
+ {id:'EV-03',witness:'Ledger Clerk Imre',place:'Archive',hour:12,claim:'The tower rope was cut before noon.',signed:0},
+ {id:'EV-04',witness:'Bellringer Orsa',place:'South Stair',hour:12,claim:'Was at the foot of the south stair at the thirteenth stroke.',signed:1},
+ {id:'EV-05',witness:'Sexton Dova',place:'North Tower',hour:12,claim:'Saw the rope cut and a second figure in the tower.',signed:1},
+ {id:'EV-06',witness:'Gatekeeper Brann',place:'Cathedral Gate',hour:12,claim:'Warden Pell left the gate before the twelfth stroke and came back with soot on his hands.',signed:1},
+ {id:'EV-07',witness:'Ledger Clerk Imre',place:'Archive',hour:11,claim:'Warden Pell signed out the tower key at eleven.',signed:1}
+];
+export const QUERIES={
+ byPlace:{label:'Who was at a place?',param:'place',sql:'SELECT id,witness,hour,claim FROM evidence WHERE place = ? ORDER BY hour,id'},
+ byWitness:{label:'What did a witness say?',param:'witness',sql:'SELECT id,place,hour,claim FROM evidence WHERE witness = ? ORDER BY hour,id'},
+ byHour:{label:'What happened at an hour?',param:'hour',sql:'SELECT id,witness,place,claim FROM evidence WHERE hour = ? AND signed = 1 ORDER BY id'}
+};
+export const ID_PATTERN=/^EV-\d{2}$/;
+export function validateEvidenceId(value){const id=String(value??'').trim().toUpperCase();if(!ID_PATTERN.test(id))return {ok:false,error:'Evidence IDs look like EV-01.'};if(!EVIDENCE.some(e=>e.id===id))return {ok:false,error:id+' is not in this case file.'};return {ok:true,id};}
+export function buildQuery(name,value){const q=QUERIES[name];if(!q)throw Error('Unknown query');const v=q.param==='hour'?Number(value):String(value??'');if(q.param==='hour'&&!Number.isInteger(v))throw Error('Hour must be a whole number');if(typeof v==='string'&&(v.length<1||v.length>60))throw Error('Value must be 1 to 60 characters');return {sql:q.sql,params:[v]};}
+/** Deduction: the rope was cut before the thirteenth stroke, so the ringer alone could not have rung it. */
+export const CLUES={ropeCut:'EV-03',secondFigure:'EV-05',ringerElsewhere:'EV-04'};
+export const SECOND_CLUES=['EV-05','EV-06','EV-07'];
+/** Who was the second figure? Needs the case solved first, then three facts that point at one person. */
+export const CULPRIT='Warden Pell';
+export function timeline(found){const by=new Map();for(const id of found){const e=EVIDENCE.find(x=>x.id===id);if(!e)continue;if(!by.has(e.hour))by.set(e.hour,[]);by.get(e.hour).push(id);}return [...by.entries()].sort((a,b)=>a[0]-b[0]).map(([hour,ids])=>({hour,ids:ids.sort()}));}
+export function emptyLog(){return {schema:CASE_VERSION,found:[],queries:0,solved:false,culprit:false};}
+export function recordQueryResult(log,rows){const next=structuredClone(log);next.queries+=1;for(const r of rows)if(r.id&&EVIDENCE.some(e=>e.id===r.id)&&!next.found.includes(r.id))next.found.push(r.id);next.found.sort();return next;}
+export function accuse(log,ids,stage=1){const picked=(Array.isArray(ids)?ids:[]).map(validateEvidenceId);if(picked.some(p=>!p.ok)||picked.length!==3)return {log,ok:false,error:'Cite exactly three valid evidence IDs.'};const set=new Set(picked.map(p=>p.id));for(const id of set)if(!log.found.includes(id))return {log,ok:false,error:id+' has not been discovered yet.'};if(set.size!==3)return {log,ok:false,error:'Cite three different IDs.'};
+ if(stage===2){if(!log.solved)return {log,ok:false,error:'Solve the first question before naming the second figure.'};const good=SECOND_CLUES.every(id=>set.has(id));return good?{log:{...structuredClone(log),culprit:true},ok:true}:{log,ok:false,error:'Those facts do not point at one person.'};}
+ const right=Object.values(CLUES).every(id=>set.has(id));return right?{log:{...structuredClone(log),solved:true},ok:true}:{log,ok:false,error:'Those facts do not prove the rope was cut before the thirteenth stroke.'};}
+export const sceneUnlocked=log=>log.solved===true;
+export const secondSceneUnlocked=log=>log.solved===true&&log.culprit===true;
+export function loadLog(raw){try{const o=typeof raw==='string'?JSON.parse(raw):raw;if(!o||!ACCEPTED_VERSIONS.includes(o.schema)||!Array.isArray(o.found))return emptyLog();const found=[...new Set(o.found.filter(id=>typeof id==='string'&&EVIDENCE.some(e=>e.id===id)))].sort();const solved=o.solved===true&&Object.values(CLUES).every(id=>found.includes(id));const culprit=solved&&o.culprit===true&&SECOND_CLUES.every(id=>found.includes(id));return {schema:CASE_VERSION,found,queries:Math.max(0,Math.min(1000,Math.floor(Number(o.queries))||0)),solved,culprit};}catch{return emptyLog();}}

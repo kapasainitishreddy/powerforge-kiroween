@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1, viewport-fit=cover" name="viewport"/><title>PowerForge Forge Tales</title>
+<link href="../shared/base.css" rel="stylesheet"/><link href="style.css" rel="stylesheet"/><link href="../shared/product-ui/ui.css" rel="stylesheet"/><link href="polish.css" rel="stylesheet"/><link href="tales.css" rel="stylesheet"/><meta name="standalone-product" content="powerforge"><link rel="manifest" href="../manifest.webmanifest"><link rel="icon" href="../icon.svg" type="image/svg+xml"></head>
+<body data-product="powerforge"><header class="topbar"><a class="product-brand" href="./">PowerForge</a><nav aria-label="PowerForge navigation" class="product-nav"><a href="./">Experiment</a><a href="tales.html" aria-current="page">Forge Tales</a><a href="forge-lab.html">Forge Lab</a><a href="stitch-proof.html">Stitch Proof</a></nav></header>
+<main class="container tales">
+<section class="panel"><span class="eyebrow">Forge Tales</span><h1 class="display" id="taleTitle" style="margin:4px 0 8px">The Bell Crypt</h1>
+<p class="muted">A story in the old Twine 1 format decides who you can fight with and where each fight happens. The fight decides the next passage, and the health you finish with is carried into the next fight. Macros are read as plain text and never run.</p>
+<div class="row"><label class="btn ghost" for="taleFile">Load a Twine 1 tale</label><input accept="text/html,.html" hidden id="taleFile" type="file"/><button class="btn ghost" id="taleReset">Restart</button><button class="btn ghost" id="taleUndo">Undo last step</button><button class="btn secondary" id="taleExport">Export tale record</button><label class="btn ghost" for="taleImport">Import and verify record</label><input accept="application/json,.json" hidden id="taleImport" type="file"/></div></section>
+<section class="panel" aria-live="polite"><div class="tales-meta"><span class="pill" id="taleHp">Health 108</span><span class="pill" id="taleParty">Party</span></div>
+<div class="tales-text" id="taleText"></div><div class="tales-choices" id="taleChoices"></div></section>
+<section class="panel" id="taleFight" hidden><h2 class="display" id="fightTitle" style="margin:0 0 8px"></h2>
+<div class="health-grid"><div><div class="bar-line"><strong>You</strong><span id="fHp"></span></div><div class="bar"><div class="fill player" id="fHpBar"></div></div><div class="bar-line muted"><small>Soul energy</small><small id="fMana"></small></div><div class="bar"><div class="fill mana" id="fManaBar"></div></div></div>
+<div><div class="bar-line"><strong id="fFoe"></strong><span id="fFoeHp"></span></div><div class="bar"><div class="fill enemy" id="fFoeBar"></div></div><div class="bar-line muted"><small id="fIntent"></small><small id="fShield"></small></div></div></div>
+<div class="actions" id="fActions"></div><ol class="battle-log" id="fLog"></ol></section>
+<section class="panel"><h2 class="display" style="margin:0 0 6px">Your tale so far</h2><p class="muted" id="taleProof" role="status"></p><ol class="tales-path" id="talePath"></ol><button class="btn secondary" id="taleComic">Export as a comic strip</button></section>
+</main>
+<footer class="footer">PowerForge Forge Tales · Story rules and combat rules each decide part of the outcome. Replay re-runs both.</footer>
+<script src="tales-ui.js" type="module"></script><script src="../shared/product-ui/bootstrap.js" type="module"></script>
+</body></html>

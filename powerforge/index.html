@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1, viewport-fit=cover" name="viewport"/><title>PowerForge: Forbidden Hybrid Laboratory</title>
+<link href="../shared/base.css" rel="stylesheet"/><link href="style.css" rel="stylesheet"/><link href="../shared/product-ui/ui.css" rel="stylesheet"/><link href="polish.css" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;family=Space+Grotesk:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/><meta name="standalone-product" content="powerforge"><link rel="manifest" href="../manifest.webmanifest"><link rel="icon" href="../icon.svg" type="image/svg+xml"></head><body data-product="powerforge"><header class="topbar"><a class="product-brand" href="./"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.7" viewbox="0 0 32 32"><path d="m12 3 10 6v12l-10 6L2 21V9zM21 8l9 5v11l-9 5-9-5V13z"></path><path d="m17 9-5 8h7l-5 8"></path></svg>PowerForge</a><nav aria-label="PowerForge navigation" class="product-nav"><a href="#experiment">Experiment</a><a href="tales.html">Forge Tales</a><a href="forge-lab.html">Forge Lab</a><a href="stitch-proof.html">Stitch Proof</a><a href="../codex/">Creature library</a></nav>
+</header>
+<main class="container"><section class="pf-hero"><h1 class="display headline">Build your own hybrid.</h1>
+<p class="hero-sub">Combine two creature abilities. Test their costs, play the encounter, and replay exactly what happened.</p><ul class="pf-stitch" aria-label="Technologies stitched together in this app"><li><b>SQLite + WebAssembly</b><span>Forge Lab: 2,304 experiments, queried with SQL</span></li><li><b>Twine 1 stories</b><span>Story tags that start fights</span></li><li><b>Deterministic rules</b><span>Every fight replays exactly</span></li><li><b>Panelmancer storyboards</b><span>A replay becomes a source-linked comic</span></li></ul><p class="pf-stitch-note"><a href="forge-lab.html">Find a winning line with SQL</a> &rarr; <a href="tales.html">use it in a story</a> &rarr; <a href="stitch-proof.html">verify every seam</a></p><span class="pf-tag">AI-generated illustration</span></section>
+<section class="lab-layout" id="experiment"><div class="panel"><div class="between"><h2 class="display" style="margin:0">The anatomy table</h2>
+<span class="pill">8 source creatures</span></div>
+<p class="muted">Choose two different, or identical, power sources.</p>
+<div class="grid2"><div class="field"><label for="formA">First soul</label><select id="formA"></select>
+</div>
+<div class="field"><label for="formB">Second soul</label><select id="formB"></select>
+</div>
+</div>
+<div aria-live="polite" class="source-cards" id="sourceCards"></div>
+<div class="field"><label for="arena">Environment</label><select id="arena"><option value="graveyard">Forgotten graveyard, balanced</option>
+<option value="storm">Galvanic storm, +3 attack damage</option>
+<option value="crypt">Silent crypt, balanced</option>
+</select>
+</div>
+<div class="field"><label for="foe">Opponent</label><select id="foe"><option value="colossus">Ashbound Colossus: steady heavy hits</option><option value="warden">Mirror Warden: reflects damage on Mirror stance turns</option><option value="leech">Hollow Leech: drains energy on Siphon turns</option></select><p class="muted" id="foeBrief"></p></div>
+<div class="fusion-card"><span class="eyebrow">Your original fusion</span><h2 class="display" id="fusionTitle">Grave Dynamo</h2>
+<p id="fusionDesc">A custom combination with both power sets.</p>
+<div aria-live="polite" class="stitch-map" id="stitchMap"></div>
+</div>
+<button class="btn block" id="start">Forge creature &amp; restart encounter ↗</button>
+<div class="expedition-card" id="expeditionCard"><div class="between"><div><span class="eyebrow">The Ashbound Road</span><p class="muted" style="margin:4px 0 0;font-size:12px">A three-encounter expedition with your chosen souls: Colossus, then Mirror Warden, then Hollow Leech. Health and energy carry between encounters; after each victory choose to bind the ember (full recovery) or press on (keep momentum, +20 shield). Falling ends the road.</p></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><label class="muted" style="font-size:12px" for="expeditionDifficulty">Road</label><select id="expeditionDifficulty"><option value="ember">Ember · forgiving</option><option value="ashen" selected>Ashen · standard</option><option value="relentless">Relentless · hard</option></select><button class="btn secondary" id="startExpedition">Begin the road</button></div></div><div class="expedition-status" id="expeditionStatus" hidden><span class="pill" id="expeditionStage" aria-live="polite"></span><span class="muted" id="expeditionNote"></span></div><div class="intermission" id="intermission" hidden><strong id="intermissionTitle"></strong><p class="muted" id="intermissionBody"></p><div class="row"><button class="btn secondary" id="chooseRest">Bind the ember · full recovery</button><button class="btn ghost" id="choosePress">Press on · +20 shield</button></div></div></div><div class="callout" style="margin-top:15px">Inspired by the ethical questions of Frankenstein and other folklore, not by copyrighted game franchises. All combat is rule-based and reproducible.</div>
+</div>
+<div class="battle-panel panel"><div class="between"><div><div class="eyebrow">THE FIRST EXPERIMENT</div>
+<h2 class="display" style="margin:5px 0" id="foeName">Ashbound Colossus</h2>
+</div>
+<span class="pill" id="round" aria-live="polite">TURN 01</span></div>
+<div class="arena-art" data-depth-stage=""><div class="mist"></div>
+<div class="enemy-visual depth-object"><img alt="Original illustrated undead opponent" height="350" src="assets/comic/guard.png" width="480"/></div>
+<div class="hero-visual depth-object"><img alt="Original illustration of the experimenter" height="350" src="assets/comic/spell.png" width="480"/><span id="heroGlyph"></span></div>
+<div class="ground"></div>
+<span class="arena-label" id="arenaLabel">Ashbound encounter · Original illustrated art</span></div>
+<div class="health-grid"><div><div class="bar-line"><strong>Your creature</strong><span id="playerHealth">108 / 108</span></div>
+<div class="bar"><div class="fill player" id="playerHpBar"></div>
+</div>
+<div class="bar-line muted"><small>Soul energy</small><small id="mana">84 / 100</small></div>
+<div class="bar"><div class="fill mana" id="manaBar"></div>
+</div>
+</div>
+<div><div class="bar-line"><strong id="foeShort">Colossus</strong><span id="enemyHealth">132 / 132</span></div>
+<div class="bar"><div class="fill enemy" id="enemyHpBar"></div>
+</div>
+<div class="bar-line muted"><small id="intent" aria-live="polite">Next: Ash cleave · 17 damage</small><small id="shield" aria-live="polite">Shield 0</small></div>
+</div>
+</div>
+<div class="outcome" id="outcome" role="status">Your hybrid is ready for battle.</div>
+<div class="recap" id="recap" hidden></div>
+<div class="actions" role="group" aria-label="Combat actions"><button class="btn secondary" data-action="strike">⚔ Strike <small>Free</small></button><button class="btn secondary" data-action="guard">⬡ Guard <small>+ energy</small></button><button class="btn ghost" data-action="a" id="abilityA">⚡ Galvanize</button><button class="btn ghost" data-action="b" id="abilityB">☠ Bone oath</button><button class="btn" data-action="fuse" id="fusionBtn">✦ Fuse abilities <small>31 energy</small></button></div>
+<div class="between" style="margin-top:22px"><h3 style="margin:0">Encounter chronicle</h3>
+<button class="btn ghost" id="exportLog">Export battle</button></div>
+<ol class="battle-log" id="log"></ol>
+<div id="scrubBlock"><div class="between" style="margin:23px 0 12px"><div><div class="eyebrow">Verified replay</div>
+<h3 class="display" style="margin:4px 0 0">Step through what happened.</h3>
+</div>
+<div class="row"><button class="btn ghost" id="scrubPrev" disabled>&#8592; Earlier</button><span class="pill" id="scrubPos">LIVE</span><button class="btn ghost" id="scrubNext" disabled>Later &#8594;</button></div></div>
+<div class="recap" id="scrubView" hidden aria-live="polite"></div></div>
+<div class="between" style="margin:23px 0 12px"><div><div class="eyebrow">Battle to comic</div>
+<h3 class="display" style="margin:4px 0 0">Every action becomes a panel.</h3>
+</div>
+<button class="btn secondary" id="exportComic">Export comic HTML</button></div>
+<div class="between" style="margin:0 0 12px"><p class="muted" style="margin:0;max-width:70%">Or stitch two systems together: the replay-verified battle becomes a source-linked Panelmancer project, ready for editorial review and publication as an offline reader. Combat truth comes from the engine; preservation truth comes from Panelmancer. Neither pretends to do the other's job.</p>
+<button class="btn secondary" id="exportChronicle">Publish as Panelmancer chronicle ↗</button></div>
+<section class="audit"><h3>Reproducibility lab</h3>
+<p id="replayProof" role="status"></p>
+<div class="row"><button class="btn ghost" id="undoTurn">Undo last turn</button><label class="btn ghost" for="importReplay">Import and verify replay</label><input accept="application/json,.json" class="visually-hidden" id="importReplay" type="file"/><button class="btn secondary" id="compareBuilds">Compare eight hybrid builds</button></div>
+<div class="comparison" id="comparison"></div>
+<div id="forkBlock"><h3 style="margin:22px 0 6px">Fork the fight</h3><p class="muted">Pick any move of your recorded battle. PowerForge replays the real rules for every other move, shows where each leads, and says why.</p><div class="row"><label class="muted" for="forkTurn">Move</label><select id="forkTurn" aria-label="Move to change"></select><button class="btn secondary" id="forkShow">Show alternatives</button><button class="btn ghost" id="forkFind">Find the turning point</button></div><div class="fork-result" id="forkResult" aria-live="polite"></div></div>
+</section>
+<div role="region" aria-label="Illustrated battle chronicle" class="combat-comic" id="battleComic"></div>
+</div>
+</section>
+</main>
+<footer class="footer">PowerForge · Every result follows the same authored rules. No invented AI outcomes.</footer>
+<script src="app.js" type="module"></script><script src="rack.js" type="module"></script><script src="arena-fx.js" type="module"></script>
+<script src="../shared/product-ui/bootstrap.js" type="module"></script>
+</body></html>

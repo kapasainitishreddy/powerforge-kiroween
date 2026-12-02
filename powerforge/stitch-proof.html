@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Technology Stitch Proof | PowerForge</title>
+<link rel="stylesheet" href="../shared/base.css"><link rel="stylesheet" href="../shared/product-ui/ui.css"><link rel="stylesheet" href="polish.css">
+<link rel="stylesheet" href="forge-lab.css">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;family=Space+Grotesk:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<meta name="standalone-product" content="powerforge"><link rel="manifest" href="../manifest.webmanifest"><link rel="icon" href="../icon.svg" type="image/svg+xml"></head>
+<body data-product="powerforge">
+<header class="topbar"><a class="product-brand" href="./"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.7" viewbox="0 0 32 32"><path d="m12 3 10 6v12l-10 6L2 21V9zM21 8l9 5v11l-9 5-9-5V13z"></path><path d="m17 9-5 8h7l-5 8"></path></svg>PowerForge</a><nav class="product-nav" aria-label="PowerForge navigation"><a href="./">Experiment</a><a href="tales.html">Forge Tales</a><a href="forge-lab.html">Forge Lab</a><a href="stitch-proof.html" aria-current="page">Stitch Proof</a></nav></header>
+<main class="container forge-lab">
+<section class="lab-intro">
+<span class="eyebrow">FRANKENSTEIN / VERIFY THE SEAMS</span>
+<h1>The monster is the pipeline.</h1>
+<p>PowerForge's technologies affect one another. Run these actual adapters to verify the boundary between legacy hypertext, combat rules, replay and provenance-aware storyboard publishing.</p>
+<p class="muted">The fixed-policy SQL experiment desk is a third seam: SQLite compiled to WebAssembly queries results produced by the same deterministic battle rules. Its records reopen only after action-by-action verification.</p>
+</section>
+<section class="panel">
+<h2>1. Legacy hypertext → deterministic combat → hypertext ending</h2>
+<p>A Twine 1-format story grants creature abilities and selects the Mirror Warden/crypt fight. The rule engine computes the outcome and the author-defined route receives that outcome. Replaying every input must reproduce both story and combat state.</p>
+<button class="btn" id="checkTale">Verify the story/combat bridge</button>
+<pre id="taleOutput" role="status" aria-live="polite">Not yet verified in this session.</pre>
+<p class="muted">Only an explicitly supported set of tags is interpreted. Original Twine macros are not executed.</p>
+</section>
+<section class="panel">
+<h2>2. Battle replay → source-cited, review-gated panels</h2>
+<p>A recorded battle is replayed using combat rules. Its chronicle becomes a project using a separate publication schema with exact quotation offsets and an editorial review gate. No narrative or action is invented to fill missing evidence.</p>
+<button class="btn" id="checkChronicle">Verify combat-to-storyboard bridge</button>
+<pre id="chronicleOutput" role="status" aria-live="polite">Not yet verified in this session.</pre>
+</section>
+<section class="panel">
+<h2>3. Replay integrity → deterministic replay and input validation</h2>
+<p>Run the same action log twice from a fresh battle state, then deliberately replace one action with an unsupported token. Identical inputs must produce identical results; the unsupported action must be rejected. This validates input handling; it does not authenticate action logs or detect a valid-but-different replay.</p>
+<button class="btn" id="checkReplay">Verify replay integrity</button>
+<pre id="replayOutput" role="status" aria-live="polite">Not yet verified in this session.</pre>
+</section>
+<section class="panel">
+<h2>4. Deterministic policies → SQLite/WebAssembly → verified replay</h2>
+<p><a href="forge-lab.html">Open the Forge Lab</a>, generate its 2,304 fixed-policy records, filter them with parameterized SQLite queries, and reopen a selected result as a validated encounter. Experiment numbers are not player win probabilities or proof of optimal balance.</p>
+<p><a href="tales.html">Play Forge Tales</a> or <a href="./">fight a normal encounter</a> to see the same rules in different contexts.</p>
+</section>
+<aside class="lab-limits"><h2>Evidence boundary</h2><p>These checks execute locally in your browser. They do not prove real-world performance, authorization for bundled illustrations, full legacy Twine compatibility, or that Kiro developed this code. Publishing remains subject to separate rights and contest eligibility review.</p></aside>
+</main>
+<script type="module">
+import {verifyStoryCombatBridge,verifyBattleToStoryboard,verifyReplayIntegrity} from './stitch-proof.js';
+const tale=document.getElementById('taleOutput');
+const chronicle=document.getElementById('chronicleOutput');
+const show=(node,data)=>{node.textContent=JSON.stringify(data,null,2);};
+document.getElementById('checkTale').addEventListener('click',async()=>{
+ tale.textContent='Loading bundled local story and checking its full replay...';
+ try{
+  const res=await fetch('./tales/bell-crypt.html',{cache:'no-store'});
+  if(!res.ok)throw new Error('Bundled Twine 1 story could not be loaded.');
+  show(tale,verifyStoryCombatBridge(await res.text()));
+ }catch(error){tale.textContent='Verification failed: '+error.message;}
+});
+document.getElementById('checkChronicle').addEventListener('click',()=>{
+ chronicle.textContent='Replaying recorded actions...';
+ try{show(chronicle,verifyBattleToStoryboard());}
+ catch(error){chronicle.textContent='Verification failed: '+error.message;}
+});
+document.getElementById('checkReplay').addEventListener('click',()=>{
+ const output=document.getElementById('replayOutput');output.textContent='Replaying the clean action log twice, then testing an unsupported action...';
+ try{show(output,verifyReplayIntegrity());}
+ catch(error){output.textContent='Verification failed: '+error.message;}
+});
+</script>
+</body>
+</html>

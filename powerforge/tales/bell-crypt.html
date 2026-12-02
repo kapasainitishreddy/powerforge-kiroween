@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>The Bell Crypt</title><meta name="standalone-product" content="powerforge"><link rel="manifest" href="../../manifest.webmanifest"><link rel="icon" href="../../icon.svg" type="image/svg+xml"></head>
+<body><div id="storeArea" style="display:none;">
+<div tiddler="StoryTitle" modified="202611150000" modifier="Twine" tags="" twine-position="0,0">The Bell Crypt</div>
+<div tiddler="Start" modified="202611150000" modifier="Twine" tags="" twine-position="0,0">A cracked bell hangs over the crypt door. Two souls answer it before you touch the rope.\n&lt;&lt;grant wraith&gt;&gt;&lt;&lt;grant dullahan&gt;&gt;\n[[Go down the stair-&gt;Stair]]</div>
+<div tiddler="Stair" modified="202611150000" modifier="Twine" tags="" twine-position="0,0">The stair splits. A cold draught carries a warden's glass voice from the left, and ash from the right. A third voice, a banshee, offers to walk beside you if you choose the glass road.\n[[Take the glass road-&gt;Glass]]\n[[Take the ash road-&gt;Ash]]</div>
+<div tiddler="Glass" modified="202611150000" modifier="Twine" tags="" twine-position="0,0">The Mirror Warden turns every blow back on its maker. The banshee joins you at the door.\n&lt;&lt;grant banshee&gt;&gt;&lt;&lt;battle foe=warden arena=crypt win=Archive lose=Retreat&gt;&gt;</div>
+<div tiddler="Ash" modified="202611150000" modifier="Twine" tags="" twine-position="0,0">The Ashbound Colossus waits in a bed of embers. It does not ask who you are.\n&lt;&lt;battle foe=colossus arena=graveyard win=Archive lose=Retreat&gt;&gt;</div>
+<div tiddler="Retreat" modified="202611150000" modifier="Twine" tags="" twine-position="0,0">You are pulled back to the stair, bruised, with fewer breaths than before. The bell is still ringing.\n[[Try the stair again-&gt;Stair]]</div>
+<div tiddler="Archive" modified="202611150000" modifier="Twine" tags="" twine-position="0,0">The archive smells of wet paper. A Hollow Leech lives in the index, feeding on whoever reads quickly. A candle burns; you may sit beside it for a moment.\n&lt;&lt;rest 25&gt;&gt;\n[[Face the leech-&gt;Leech]]</div>
+<div tiddler="Leech" modified="202611150000" modifier="Twine" tags="" twine-position="0,0">The Hollow Leech uncurls from the shelves.\n&lt;&lt;battle foe=leech arena=storm win=Dawn lose=Retreat&gt;&gt;&lt;&lt;route hp 70 Bright&gt;&gt;</div>
+<div tiddler="Dawn" modified="202611150000" modifier="Twine" tags="" twine-position="0,0">The leech is sealed in its shelf. You walk out tired, with the bell silent behind you. THE END.</div>
+<div tiddler="Bright" modified="202611150000" modifier="Twine" tags="" twine-position="0,0">The leech is sealed, and you are barely marked. The banshee opens the last door for you, and the bell sings once. THE END (the bright ending).</div>
+</div></body></html>

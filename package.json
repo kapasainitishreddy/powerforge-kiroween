@@ -1,0 +1,13 @@
+{
+  "name": "@syrava/powerforge",
+  "version": "0.4.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Reproducible supernatural power experiments.",
+  "scripts": {
+    "start": "node tools/serve.mjs",
+    "test": "node --test tests/*.mjs",
+    "build": "node tools/build.mjs"
+  }
+}

@@ -1,0 +1,100 @@
+# PowerForge
+**Kiroween 2026 · Frankenstein · Independent product**
+
+> **Build a monster. Inherit its price.** Combine supernatural creature abilities into a reproducible, playable combat experiment.
+
+## What does it do?
+Fantasy writers and players can create a chimera from two creature-inspired power sources, test it against a scripted enemy and inspect the consequences of each action. Necromancy, lightning, vampiric vitality, omen interrupts, shields and phasing have explicit resource costs and repeatable effects. Outcomes are based on rules **not** on arbitrary chatbot narration.
+
+**Audience:** fantasy and superpower enthusiasts, independent game designers, writers testing ability tradeoffs.
+
+## Why Frankenstein?
+Mary Shelley's Creature raises questions about the responsibility of creation. This game uses the metaphor to join a research-linked creature codex, a **deterministic rule engine**, a visual battle arena, a controlled experiment table and replay-to-comic publishing. The meaningful integration-not mixing two monster names-is the intended category argument. Whether this counts as a Frankenstein entry is the judges' call; the four seams below run in one app and are checked by tests.
+
+## What was stitched together
+| Part | Technology | Where | Joined to the rest by |
+|---|---|---|---|
+| Experiment lab | SQLite compiled to WebAssembly, run in a worker | `forge-lab.html` | Experiments replay inside the battle game |
+| Story layer | Twine 1 story tags (`<<battle>>`, `<<grant>>`, `<<rest>>`, `<<route>>`) | `tales.html` | Story tags authorize a fight and its result routes the story; `replayTale` re-runs the recorded record to verify it |
+| Rules engine | Deterministic turn-based combat with a replay format | `model.js`, `chronicle.js` | Every other part reads the same verified replay |
+
+The point of the category argument is that these four seams run in one app and are checked by tests, not that two monster names were mixed.
+
+## Verify the technology seams
+
+Open `powerforge/stitch-proof.html` on the local server to run two *real* cross-technology checks: Twine 1 story tags authorize a fight and consume its result, and a deterministic replay is converted to a quotation-linked, editorially gated Rebirth storyboard. Use `powerforge/forge-lab.html` for the SQLite/WebAssembly experiment-to-replay seam. The three seams carry four Node tests (story/combat bridge, provenance storyboard with editorial gate, fail-closed malformed input, replay determinism) and the replay-integrity seam is exercised in the browser by tests/browser_smoke.py and tests/independent_packages_browser.py. The browser smoke also clicks the story/combat and storyboard checks through the real page. The imported story is the original bundled format sample; no arbitrary Twine macros are executed.
+
+## Try it
+1. Open `/powerforge/`. Choose first and second creature power sources.
+2. Select the environment and **Forge creature**.
+3. Use **Strike**, **Guard**, the two source abilities or **Fuse**. Inspect mana, shields, enemy intent and the encounter chronicle.
+4. Click **Compare eight hybrid builds** to run a fixed policy against the same opponent under controlled rules.
+5. **Export battle** as verified actions, import the replay and confirm the same outcome. Or export a readable battle-comic HTML file.
+
+## Implemented
+| Area | What works |
+| --- | --- |
+| Power system | Eight sourced creature archetypes, ordered two-source combinations and named special fusions. |
+| Deterministic battle | Health, mana, shields, stun/phase, hunger debt, deadlines, environmental effects, win/loss. |
+| Testing the idea | Eight-build fixed-policy comparison with bounded turns, not statistical win-probability forecasts. |
+| Portability | Replay JSON, validation, invalid-action rejection and turn undo. |
+| Story output | Battle-to-comic HTML chronicle rebuilt from the replay-verified action list (every frame, in order, not just the last 28 log lines). Each frame carries scene art chosen only by the kind of event (eight AI-generated scenes prepared at author time, not generated at runtime and not drawn from the exact battle); the export is one offline file. |
+| Fork the fight | Pick any move of a recorded battle and see what every other move would have led to, with a measured reason (damage, energy, shield, damage taken). Recorded moves keep their real continuation; other moves are followed by a stated finish policy (fuse when affordable, otherwise guard), so results are policy-dependent candidates, not proof of cause or optimal play. A turning-point search and a "Play this fork" button (undoable) are included. |
+| Lab to story | A replay found in the Forge Lab (SQL results, Download replay) can be loaded at a fight in Forge Tales. It is only a plan: each move runs through the story's own combat rules, party check and health, so the story, not the lab, decides the outcome. A replay for another foe or arena is rejected. If a move is no longer affordable the line stops and you finish the fight. 4 Node tests (`tests/powerforge-lab-to-tale.test.mjs`). |
+| Forge Tales | A separate page (`tales.html`): an original Twine 1 format story whose tags set up fights, with fight results routing the story, health carried between fights and a replay-verified record. Supports the tags in `tales.js` only (`<<grant>>`, `<<rest>>`, `<<battle>>`, `<<route>>`), not arbitrary Twine files. |
+| The Ashbound Road | A three-encounter expedition on the battle screen with your chosen souls: Ashbound Colossus (graveyard), then Mirror Warden (storm), then Hollow Leech (crypt). Health and energy carry between encounters; after each victory you choose to bind the ember (return to full health and 84 energy, the opening the exhaustive winnability proof covers) or press on (keep your current state with +20 shield). Falling ends the road. Three difficulty tiers scale the road: Ember (gentler, for learning), Ashen (the proven-winnable baseline above) and Relentless (x1.15 enemy health, x1.1 damage, tuned down from x1.2/x1.15 after exhaustive replay proved that setting unwinnable at the third leg). The whole run is one portable expedition record (`powerforge-expedition-v1`) validated by strict replay, autosaved in the browser, exportable, re-importable and undoable step by step. Single-battle tools (fork, scrubber, comic/chronicle export) pause during an expedition rather than show stale data. |
+| Interface | Dark steel / copper-orange, original character art, interactive CSS depth, command search, responsive controls and reduced motion. |
+
+## Run
+From the shared workspace:
+```sh
+npm test
+npm start
+# http://localhost:8080/powerforge/
+```
+In the generated independent **PowerForge** package:
+```sh
+npm test
+npm start
+npm run build
+```
+Node 20+ and no runtime API credentials are required.
+
+## Technical structure
+
+Pure battle logic lives in `powerforge/model.js`; DOM controls and exports are in `powerforge/app.js`. The Forge Lab experiment desk runs SQLite compiled to WebAssembly inside a worker (`forge-lab.html`), reads the same deterministic rules engine and writes results the battle game can reload as verified replays. Shared UI primitives include the MIT-licensed Glisse spring adaptation with attribution. The complete product package contains its own `package.json`, tests, `.kiro` starter files, manifest, license and static build.
+
+## Limits
+
+- Not a freeform power designer, physics simulation, multiplayer game, server, or paid service.
+- The fixed-policy comparison table is a controlled rules benchmark, not proof of balance, fairness, or real-world win probability.
+- Verified on localhost with desktop browsers only; no hosted-origin or physical-device acceptance is claimed.
+- Scene art is AI-generated illustration prepared at author time; images are not generated at runtime.
+
+## Tests
+
+From the development root:
+
+```sh
+npm test
+node --test tests/forge-lab.test.mjs
+node --test tests/powerforge-stitch.test.mjs
+python tests/forge-lab-browser.py
+```
+
+`npm test` runs the full cross-product Node suite. The two focused `node --test` commands cover the SQLite/WebAssembly experiment matrix and the Twine-story/combat/storyboard integration seams respectively. The Python script requires Playwright with Chromium and Firefox installed and runs the Forge Lab browser acceptance suite against a local server, writing screenshots to `/tmp`.
+
+## Licenses and credits
+
+- **sql.js 1.16.0** — MIT license, reproduced in `powerforge/SQLJS-LICENSE.txt`. Source: <https://github.com/sql-js/sql.js>
+- **SQLite** — public domain. <https://sqlite.org/copyright.html>
+- **Glisse spring** — MIT license, adapted with attribution in shared UI primitives.
+
+## The Thirteenth Bell (case file)
+
+`case.html` is a small evidence case on local SQLite (the vendored sql.js, see `SQLJS-LICENSE.txt`). Seven statements, three fixed question templates with one bound value each, no free-form SQL, and a "Show query" panel with the exact query and parameters. Discovered facts go into a versioned log kept in this browser (`powerforge-case-v2`; saved v1 logs still load) that resumes after a reload. Citing three facts that prove the rope was cut before the thirteenth stroke unlocks one scene. A second chain, three facts that point at one person, unlocks a second scene once the first is solved. A timeline of the facts found so far is drawn from the log. The case text and data are original to this project. It is deliberately small: one case, seven rows, two gated scenes.
+
+### Prior art consulted for the case approach
+
+- SQL Murder Mystery by Joon Park and Cathy He (Knight Lab), MIT licence for its code: https://github.com/NUKnightLab/sql-mysteries and https://mystery.knightlab.com/. The idea of solving a case by querying a database is shared. No code, data or text from it is used; its text may carry separate terms that were not reviewed.
+- "SQL Murder Mystery: a serious game to learn querying databases" (Politecnico di Torino, IEEE COMPSAC 2022), https://iris.polito.it/handle/11583/2971016. Read the abstract only: a Cluedo-inspired SQL game whose query logs were classed as exploratory, focused and review queries. Cited as context; not reproduced here.

@@ -1,0 +1,65 @@
+import {forms,foes,getForm,createBattle,act,replayBattle,RULES_VERSION} from './model.js';
+export const LAB_VERSION=1;
+export const POLICIES=Object.freeze({
+ 'fuse-strike':'Fuse once, then strike',
+ 'fuse-guard':'Fuse when affordable, otherwise guard',
+ 'first-guard':'First ability when affordable, otherwise guard',
+ 'second-guard':'Second ability when affordable, otherwise guard'
+});
+export const ARENAS=['graveyard','storm','crypt'];
+export const MATRIX_SIZE=forms.length*forms.length*ARENAS.length*Object.keys(foes).length*Object.keys(POLICIES).length;
+export function* configurations(){for(const a of forms)for(const b of forms)for(const arena of ARENAS)for(const foe of Object.keys(foes))for(const policy of Object.keys(POLICIES))yield {formA:a.id,formB:b.id,arena,foe,policy};}
+export function simulate(config){
+ if(!Object.hasOwn(POLICIES,config.policy))throw Error('Unknown policy');
+ let state=createBattle(config.formA,config.formB,config.arena,config.foe),fused=false;
+ const actions=[],trace=[];
+ while(state.status==='fighting'&&actions.length<60){
+  let action='guard';
+  if(config.policy==='fuse-strike')action=!fused&&!state.sealed&&state.mana>=31?'fuse':'strike';
+  if(config.policy==='fuse-guard')action=!state.sealed&&state.mana>=31?'fuse':'guard';
+  if(config.policy==='first-guard')action=state.mana>=getForm(state.formA).cost?'a':'guard';
+  if(config.policy==='second-guard')action=state.mana>=getForm(state.formB).cost?'b':'guard';
+  const next=act(state,action);
+  if(next.turn===state.turn&&next.status==='fighting')throw Error('Policy attempted illegal action');
+  actions.push(action);fused||=action==='fuse';state=next;
+  trace.push({step:actions.length,action,hp:state.hp,energy:state.mana,enemyHp:state.enemyHp});
+ }
+ const replay={schema:'powerforge-replay-v1',rules:RULES_VERSION,config:{formA:config.formA,formB:config.formB,arena:config.arena,foe:config.foe},actions};
+ const row={id:[config.formA,config.formB,config.arena,config.foe,config.policy].join(':'),...config,result:state.status==='fighting'?'timeout':state.status,hp:state.hp,enemyHp:state.enemyHp,energy:state.mana,turns:actions.length,replay,trace};
+ verifyExperiment(row);verifyTrace(row);return row;
+}
+export function verifyExperiment(row){
+ const state=replayBattle(row.replay);
+ if(row.replay.rules!==RULES_VERSION||row.turns!==row.replay.actions.length||row.turns>60||row.hp!==state.hp||row.enemyHp!==state.enemyHp||row.energy!==state.mana||row.result!==(state.status==='fighting'?'timeout':state.status))throw Error('Experiment failed replay verification');
+ for(const k of ['formA','formB','arena','foe'])if(row[k]!==row.replay.config[k])throw Error('Configuration mismatch');
+ return state;
+}
+export function filterQuery(filters={}){
+ const clauses=[],params=[];
+ for(const [key,allowed] of [['foe',Object.keys(foes)],['arena',ARENAS],['result',['won','lost','timeout']],['policy',Object.keys(POLICIES)]]){
+  const value=filters[key];if(value===undefined||value==='')continue;
+  if(!allowed.includes(value))throw Error('Invalid '+key+' filter');clauses.push('e.'+key+' = ?');params.push(value);
+ }
+ const hp=Number(filters.minHp??0);if(!Number.isInteger(hp)||hp<0||hp>108)throw Error('Minimum health must be 0 to 108');
+ clauses.push('e.hp >= ?');params.push(hp);
+ if(filters.noAction){if(!['strike','guard','a','b','fuse'].includes(filters.noAction))throw Error('Invalid action filter');clauses.push('NOT EXISTS (SELECT 1 FROM actions a WHERE a.experiment_id = e.id AND a.action = ?)');params.push(filters.noAction);}
+ return {sql:'SELECT e.id, e.formA, e.formB, e.arena, e.foe, e.policy, e.result, e.hp, e.enemyHp, e.turns FROM experiments e WHERE '+clauses.join(' AND ')+' ORDER BY e.hp DESC, e.turns ASC, e.id ASC',params};
+}
+
+/** Kiro-assisted step-verifier design, reviewed and corrected before use. */
+export function verifyTrace(row){
+ if(!row||!Array.isArray(row.trace))throw Error('Invalid trace');
+ // Validate rules, shape, action legality and terminal boundaries before replaying steps.
+ replayBattle(row.replay);
+ if(row.trace.length!==row.replay.actions.length||row.trace.length>60)throw Error('Trace length mismatch');
+ const {config,rules,actions}=row.replay;
+ let state=createBattle(config.formA,config.formB,config.arena,config.foe||'colossus',rules??1);
+ for(let i=0;i<actions.length;i++){
+  const t=row.trace[i];
+  if(!t||typeof t!=='object'||Array.isArray(t)||!['step','action','hp','energy','enemyHp'].every(k=>Object.hasOwn(t,k)))throw Error('Malformed trace step');
+  if(t.step!==i+1||t.action!==actions[i])throw Error('Trace order/action mismatch');
+  state=act(state,actions[i]);
+  if(t.hp!==state.hp||t.energy!==state.mana||t.enemyHp!==state.enemyHp)throw Error('Trace statistics mismatch');
+ }
+ return true;
+}

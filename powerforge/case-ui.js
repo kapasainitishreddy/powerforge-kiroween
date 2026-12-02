@@ -1,0 +1,40 @@
+import {EVIDENCE,QUERIES,emptyLog,loadLog,recordQueryResult,accuse,sceneUnlocked,secondSceneUnlocked,timeline} from './case-model.js';
+import {escapeHtml} from '../shared/common.js';
+const $=id=>document.getElementById(id),KEY='kiroween.powerforge.case.v1';
+let log=(()=>{try{return loadLog(localStorage.getItem(KEY));}catch{return emptyLog();}})(),worker=null;
+const options={place:[...new Set(EVIDENCE.map(e=>e.place))],witness:[...new Set(EVIDENCE.map(e=>e.witness))],hour:[...new Set(EVIDENCE.map(e=>e.hour))].sort((a,b)=>a-b)};
+function save(){try{localStorage.setItem(KEY,JSON.stringify(log));}catch{$('caseStatus').textContent='Could not save the log in this browser.';}}
+function fillValues(){const q=QUERIES[$('caseQuery').value];$('caseParamLabel').textContent=q.param==='hour'?'Hour':q.param==='place'?'Place':'Witness';$('caseValue').replaceChildren(...options[q.param].map(v=>{const o=document.createElement('option');o.value=v;o.textContent=q.param==='hour'?v+':00':v;return o;}));}
+function renderTimeline(){
+ const svg=$('timeline'),data=timeline(log.found),NS='http://www.w3.org/2000/svg';svg.replaceChildren();$('timelineFig').hidden=!data.length;
+ const hours=[11,12],mk=(t,a,txt)=>{const n=document.createElementNS(NS,t);for(const [k,v] of Object.entries(a))n.setAttribute(k,v);if(txt!==undefined)n.textContent=txt;return n;};
+ svg.append(mk('line',{x1:40,y1:200,x2:580,y2:200,stroke:'#8fa0a8','stroke-width':1}));
+ hours.forEach((h,i)=>{const x=80+i*260,ids=(data.find(d=>d.hour===h)||{ids:[]}).ids;svg.append(mk('text',{x:x+80,y:222,'text-anchor':'middle',fill:'#c8d3d8','font-size':13},h+':00'));
+  ids.forEach((id,j)=>{const y=170-j*26;svg.append(mk('rect',{x,y,width:160,height:22,rx:4,fill:'#2a4a52',stroke:'#adcfc2'}));svg.append(mk('text',{x:x+80,y:y+15,'text-anchor':'middle',fill:'#f6f1ed','font-size':12},id));});});
+}
+function renderLog(){
+ $('logSummary').textContent=log.found.length+' of '+EVIDENCE.length+' facts found in '+log.queries+' questions.'+(log.solved?' Case solved.':'');
+ $('logList').replaceChildren(...log.found.map(id=>{const e=EVIDENCE.find(x=>x.id===id),li=document.createElement('li');li.textContent=id+' · '+e.witness+' at '+e.place+', '+e.hour+':00: '+e.claim+(e.signed?'':' (unsigned)');return li;}));
+ $('caseScene').hidden=!sceneUnlocked(log);$('stage2').hidden=!sceneUnlocked(log);$('caseScene2').hidden=!secondSceneUnlocked(log);renderTimeline();
+}
+for(const [k,q] of Object.entries(QUERIES)){const o=document.createElement('option');o.value=k;o.textContent=q.label;$('caseQuery').append(o);}
+$('caseQuery').onchange=fillValues;fillValues();renderLog();
+try{worker=new Worker(new URL('./case-worker.js',import.meta.url),{type:'module'});}catch{$('caseStatus').textContent='The local worker could not start.';}
+if(worker){
+ worker.onerror=()=>{$('caseStatus').textContent='The local worker could not start. Check that local WebAssembly files are available.';};
+ worker.onmessage=({data})=>{
+  if(data.type==='ready'){$('caseAsk').disabled=false;$('caseStatus').textContent='Case file loaded locally.';}
+  if(data.type==='results'){
+   log=recordQueryResult(log,data.rows);save();renderLog();
+   $('caseResults').innerHTML=data.rows.length?'<table><thead><tr>'+Object.keys(data.rows[0]).map(k=>'<th>'+escapeHtml(k)+'</th>').join('')+'</tr></thead><tbody>'+data.rows.map(r=>'<tr>'+Object.values(r).map(v=>'<td>'+escapeHtml(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table>':'<p>No matching statements.</p>';
+   $('caseSql').textContent=data.sql+'\n\nBound parameters: '+JSON.stringify(data.params);$('caseShow').hidden=false;
+   $('caseStatus').textContent=data.rows.length+' statement(s) found.';
+  }
+  if(data.type==='error')$('caseStatus').textContent='Error: '+data.message;
+ };
+ worker.postMessage({type:'init'});
+}
+$('caseForm').onsubmit=e=>{e.preventDefault();worker?.postMessage({type:'query',name:$('caseQuery').value,value:$('caseValue').value});};
+$('accuseForm').onsubmit=e=>{e.preventDefault();const r=accuse(log,[$('acc1').value,$('acc2').value,$('acc3').value]);if(r.ok){log=r.log;save();renderLog();$('accuseStatus').textContent='The case holds.';}else $('accuseStatus').textContent=r.error;};
+$('culpritForm').onsubmit=e=>{e.preventDefault();const r=accuse(log,[$('cul1').value,$('cul2').value,$('cul3').value],2);if(r.ok){log=r.log;save();renderLog();$('culpritStatus').textContent='Warden Pell. The case holds.';}else $('culpritStatus').textContent=r.error;};
+$('logReset').onclick=()=>{log=emptyLog();save();renderLog();$('accuseStatus').textContent='';$('culpritStatus').textContent='';$('caseResults').replaceChildren();$('caseShow').hidden=true;};

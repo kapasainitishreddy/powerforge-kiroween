@@ -1,0 +1,42 @@
+# How PowerForge used Kiro
+
+Private draft for the submission's Kiro fields. Every row says what was used and what was not.
+
+| Kiro feature | Used? | How it was used | Why it mattered / evidence |
+|---|---|---|---|
+| Kiro CLI | Yes | Local `kiro-cli chat` requests, read-only file access, for drafts and reviews | Drafts were checked and corrected before anything was kept; see the entry-specific rows |
+| Kiro Web | Yes | Bounded sessions (Nov 17, 22, 28) for design, independent test run and defect review | Independent verification of the private branch; one session found no defects, one design draft needed corrections |
+| Kiro IDE / Crew | No | None recorded, none claimed | n/a |
+| Specs | Authored, not executed | `.kiro/specs/powerforge/` has requirements, design and tasks written for this product | Preparation artifacts. No spec-to-code generation is claimed. |
+| Steering | Configured | `.kiro/steering/product-quality.md` | Configuration, not execution evidence |
+| Agent hook | Configured | `.kiro/hooks/verify-on-change.json` runs the Node tests after a file save | Configuration; no hook execution log exists |
+| Custom agent | Configured | `.kiro/agents/kiroween-quality.json` | Configuration; no execution log |
+| MCP / powers | No | Not used | n/a |
+| Property-based testing | Product tests only | Replay determinism and fork tests in the Node suite. | Product evidence, not a Kiro feature claim |
+
+## Entry-specific use
+A Kiro Web session (Nov 17, "Verify Combat Simulation Trace Steps") proposed trace-verification design and scenarios for the Forge Lab replay. The draft omitted replay validation, left unsupported-rule and post-terminal gaps and used wrong test imports; the assistant corrected these. A Kiro Web read-only review (Nov 28) of the Ashbound Road expedition found no concrete defects. A read-only CLI review on Dec 1 checked the README stitch table against the code, and one of its findings was rejected as wrong after checking.
+
+On Dec 1 a Kiro CLI read-only review of PowerForge returned a latent replay-error claim that was not reproduced, so no change was made from it. A second Kiro CLI request drafted `tests/powerforge-replay-hardening.test.mjs` (8 tests of `replayBattle`: wrong schema, unknown rules value, over 500 actions, unknown action, action after the battle ends, unaffordable action, and valid replays with and without the rules field). The draft passed on its first run. The assistant then checked it by removing each guard in `replayBattle` in turn: the draft's tests for the over-500 limit, post-battle action and unaffordable action each failed when their guard was removed. The assistant replaced about 40 lines of rambling working-out in a test comment with a two-line explanation. The test logic is Kiro's, unchanged. No product code was changed.
+
+A third Dec 1 Kiro CLI request (read-only) drafted a navigation-consistency test for the four PowerForge pages. The assistant found the four pages used different names for the same links ("Laboratory", "Play encounter", "Encounter", "SQLite Lab"), and the Forge Lab and Stitch Proof pages had no brand mark, shared palette or fonts. Kiro's draft was cut off and written for file shapes that did not match (it assumed the index link was `./`), so it was discarded; the assistant wrote `tests/powerforge-nav-consistency.test.mjs` (12 tests; 3 failed before the fix, all pass after). The assistant made the fixes: one label set on all pages, `polish.css` and fonts on the two lab pages, brand mark. Kiro's contribution is the finding of the test idea only. Checked in a real browser: both pages render in the product style, Forge Lab builds 2,304 experiments (1174 match "Won"), and the three Stitch Proof checks run. The assistant also replaced an internal to-do sentence in the public README with a plain statement.
+
+A fourth Dec 1 Kiro CLI request (read-only) drafted the clean ending of the public PowerForge README (technical structure, limits, tests, licences) to replace a dated progress log. The assistant checked each fact against the repo (the test files, the vendor notes and the licence file exist; the sql.js and SQLite links match `FORGE_LAB_VENDOR.md`), cut the dated and internal-status sentences that remained in the upper half, and wrote `tests/powerforge-readme-public.test.mjs` (4 tests). The draft's text was kept as written. Kiro's part: the replacement sections. Assistant's part: the fact check, the cleanup of the top half and the test.
+
+## Models and credits
+Requests used Kiro CLI and Kiro Web. Credits came from the included hackathon bonus pool. No paid plan, top-up or upgrade was used. The account meter lags, so exact spend is not claimed.
+
+## Limits
+These are Kiro-assisted, assistant-corrected contributions, not Kiro authorship of any whole product. Judges decide whether Kiro use is sufficient. Only listed use is claimed.
+
+## The Thirteenth Bell (assistant plus Kiro)
+- Assistant: case-model.js, case.html, case-ui.js, case-worker.js, case.css, a link from Forge Lab, the real-SQLite test file (5 tests).
+- Kiro CLI: drafted tests/powerforge-case-model.test.mjs (39 tests, passed first run). Mutation checks caught only 1 of 5 of my mutations; the other 4 were equivalent or untested by it, so the real-SQLite tests were added.
+- Browser: asked three questions, found 4 of 5 facts, rejected a bad accusation, accepted EV-03/EV-04/EV-05, unlocked the scene, and the log resumed after reload.
+- Open source: sql.js (already vendored, licence in SQLJS-LICENSE.txt). No research paper was opened for this feature, so none is cited.
+- Sources opened later (search result pages and abstract only, not the full paper): Knight Lab sql-mysteries (MIT code licence seen), COMPSAC 2022 SQL Murder Mystery abstract. Cited as prior art in README. No code used.
+
+## Second clue chain and timeline (assistant plus Kiro)
+- Assistant: two more evidence rows (EV-06, EV-07), the stage-2 accusation (needs stage 1 solved first), the v1 to v2 log upgrade, the discovered-facts timeline (drawn with DOM-created SVG, no innerHTML), UI and CSS. Fixed my own clipped chart after a real screenshot.
+- Kiro CLI: drafted tests/powerforge-case-second-clue.test.mjs (24 tests). Mutation checks: it caught 2 of 5; the gate, the wrong-set and the sort mutations survived, so I wrote tests/powerforge-case-stage-two.test.mjs (5 tests) that catch those three.
+- Browser: found all 7 facts, stage 1 accepted, a wrong second set rejected, EV-05/06/07 accepted, second scene unlocked and survived a reload. A stored v1 log loaded and showed the second stage.
