@@ -5,7 +5,7 @@ import {
  STUDIO_SCHEMA,STUDIO_LIMITS,MAX_REPLAY_CHARS,
  sampleReplay,verifyStudioReplay,parseReplayJson,createStudio,restoreStudio,summarize,eventBlocks,
  addPanelForBlock,updateStudioPanel,setPanelReview,removeStudioPanel,studioAudit,buildProvenance,
- evidenceExport,storyEvidenceHtml
+ evidenceExport,storyEvidenceHtml,panelActionLabel
 } from '../powerforge/chronicle-studio.js';
 import {replayBattle} from '../powerforge/model.js';
 import {chronicleProject} from '../powerforge/chronicle.js';
@@ -51,6 +51,14 @@ test('event provenance names the exact action and post-action state',()=>{
  const opening=studio.project.panels.find(p=>p.evidence.blockId==='b1');
  assert.equal(studio.provenance[opening.id].actionNumber,null);
  assert.equal(studio.provenance[opening.id].actionLabel,'Opening');
+});
+
+test('repeated panel action controls have distinct accessible names',()=>{
+ assert.equal(panelActionLabel('Edit',{title:'the awakening'},0),'Edit panel 1: the awakening');
+ assert.equal(panelActionLabel('Approve',{title:'Turn 2: the fusion'},1),'Approve panel 2: Turn 2: the fusion');
+ assert.notEqual(panelActionLabel('Edit',{title:'the awakening'},0),panelActionLabel('Edit',{title:'the awakening'},1),'position distinguishes identical titles');
+ assert.equal(panelActionLabel('Remove',{title:'   '},2),'Remove panel 3: Untitled panel');
+ assert.equal(panelActionLabel('Mark unreviewed',{},0),'Mark unreviewed panel 1: Untitled panel');
 });
 
 test('editing a caption makes an attributed adaptation and resets review without touching evidence',()=>{
@@ -206,6 +214,9 @@ test('Chronicle Studio page wires every workflow control exactly once',()=>{
  for(const fn of ['createStudio(','restoreStudio(','addPanelForBlock(','updateStudioPanel(','setPanelReview(','removeStudioPanel(','storyEvidenceHtml(','evidenceExport(','buildProvenance('])assert.ok(js.includes(fn),fn+' is wired');
  const refs=[...js.matchAll(/\$\('([^']+)'\)/g)].map(match=>match[1]);
  for(const id of new Set(refs))assert.ok(ids.includes(id),`UI reference #${id} exists in the page`);
+ const actionButtons=[...js.matchAll(/<button[^>]*data-panel-action[^>]*>/g)].map(match=>match[0]);
+ assert.equal(actionButtons.length,3,'the panel list renders three repeated action controls');
+ for(const button of actionButtons)assert.ok(button.includes('aria-label="${escapeHtml(panelActionLabel('),'each panel action has a context-rich accessible name');
 });
 
 test('the offline cache lists the studio files and every cached path exists',()=>{

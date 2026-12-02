@@ -4,7 +4,7 @@ import {
  STUDIO_SCHEMA,STORAGE_KEY,CURRENT_REPLAY_KEY,MAX_REPLAY_CHARS,STUDIO_LIMITS,
  sampleReplay,parseReplayJson,createStudio,restoreStudio,summarize,eventBlocks,
  addPanelForBlock,updateStudioPanel,setPanelReview,removeStudioPanel,studioAudit,
- evidenceExport,storyEvidenceHtml,buildProvenance
+ evidenceExport,storyEvidenceHtml,buildProvenance,panelActionLabel
 } from './chronicle-studio.js';
 import {escapeHtml,load,save,download,toast} from '../shared/common.js';
 import {undoable} from '../shared/product-ui/interactions.js';
@@ -68,9 +68,9 @@ function renderPanels(){
      <h4>Full source block</h4><pre>${escapeHtml(prov.sourceText)}</pre>
     </details>
     <div class="row panel-actions">
-     <button class="btn ghost" type="button" data-panel-action="edit" data-panel-id="${panel.id}">Edit panel</button>
-     <button class="btn ghost" type="button" data-panel-action="review" data-panel-id="${panel.id}">${panel.reviewed?'Mark unreviewed':'Approve panel'}</button>
-     <button class="btn ghost" type="button" data-panel-action="remove" data-panel-id="${panel.id}" ${project.panels.length<=1?'disabled':''}>Remove panel</button>
+     <button class="btn ghost" type="button" data-panel-action="edit" data-panel-id="${panel.id}" aria-label="${escapeHtml(panelActionLabel('Edit',panel,index))}">Edit panel</button>
+     <button class="btn ghost" type="button" data-panel-action="review" data-panel-id="${panel.id}" aria-label="${escapeHtml(panelActionLabel(panel.reviewed?'Mark unreviewed':'Approve',panel,index))}">${panel.reviewed?'Mark unreviewed':'Approve panel'}</button>
+     <button class="btn ghost" type="button" data-panel-action="remove" data-panel-id="${panel.id}" aria-label="${escapeHtml(panelActionLabel('Remove',panel,index))}" ${project.panels.length<=1?'disabled':''}>Remove panel</button>
     </div>
    </article>
   </li>`;

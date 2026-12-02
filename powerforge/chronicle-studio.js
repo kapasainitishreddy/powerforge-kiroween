@@ -125,6 +125,14 @@ export function summarize(studio){
  };
 }
 
+/** Accessible name for a repeated panel action. Visible labels stay short; the
+ * accessible name adds panel position and title so control-list navigation can
+ * distinguish one panel's Edit/Approve/Remove buttons from another's. */
+export function panelActionLabel(action,panel,index){
+ const title=String(panel?.title??'').trim()||'Untitled panel';
+ return `${action} panel ${index+1}: ${title}`;
+}
+
 /** Every source event and whether it already has a panel. */
 export function eventBlocks(project){
  const used=new Set(project.panels.map(panel=>panel.evidence.blockId));
