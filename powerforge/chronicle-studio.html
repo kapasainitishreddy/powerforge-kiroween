@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Chronicle Studio | PowerForge</title>
+<link rel="stylesheet" href="../shared/base.css">
+<link rel="stylesheet" href="../shared/product-ui/ui.css">
+<link rel="stylesheet" href="polish.css">
+<link rel="stylesheet" href="chronicle-studio.css">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;family=Space+Grotesk:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<meta name="standalone-product" content="powerforge"><link rel="manifest" href="../manifest.webmanifest"><link rel="icon" href="../icon.svg" type="image/svg+xml">
+</head>
+<body data-product="powerforge">
+<a class="skip-link" href="#panels">Skip to story panels</a>
+<header class="topbar"><a class="product-brand" href="./"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.7" viewbox="0 0 32 32"><path d="m12 3 10 6v12l-10 6L2 21V9zM21 8l9 5v11l-9 5-9-5V13z"></path><path d="m17 9-5 8h7l-5 8"></path></svg>PowerForge</a><nav class="product-nav" aria-label="PowerForge navigation"><a href="./">Experiment</a><a href="tales.html">Forge Tales</a><a href="forge-lab.html">Forge Lab</a><a href="stitch-proof.html">Stitch Proof</a><a href="chronicle-studio.html" aria-current="page">Chronicle Studio</a></nav></header>
+<main class="container chronicle-studio" id="chronicleStudio">
+<section class="lab-intro">
+ <span class="eyebrow">CHRONICLE STUDIO / VERIFIED REPLAY → STORY EVIDENCE</span>
+ <h1>Turn a verified fight into a story you can check.</h1>
+ <p>Load a replay, watch the deterministic engine rebuild every event, then shape the panels. Each panel keeps its exact source quotation, replay move and post-event state. Edit the words without losing the evidence, mark your own review, and export one accessible offline reader.</p>
+ <p class="muted">No narration is generated. No combat statistic is trusted from the file. Nothing is uploaded.</p>
+</section>
+
+<section class="panel" aria-labelledby="sourceHeading">
+ <div class="between"><div><span class="eyebrow">1 · VERIFY THE REPLAY</span><h2 id="sourceHeading">Choose a battle record</h2></div></div>
+ <p id="sourceStatus" role="status" aria-live="polite">Choose a replay to begin.</p>
+ <p id="sourceError" class="error" role="alert" hidden></p>
+ <div class="row source-actions">
+  <button class="btn secondary" id="loadCurrent" type="button">Load current battle</button>
+  <button class="btn secondary" id="loadSample" type="button">Use sample replay</button>
+  <label class="btn ghost" for="importReplay">Import replay JSON</label>
+  <input accept="application/json,.json" class="visually-hidden" id="importReplay" type="file">
+ </div>
+ <p class="muted">The current battle is the battle screen’s autosaved <code>powerforge-replay-v1</code>. Imports are limited to 100 KB and must pass the same replay validation as the battle screen. Expedition records use their own chronicle export.</p>
+ <div id="replaySummary" class="replay-summary" hidden></div>
+</section>
+
+<section id="emptyState" class="panel empty-state">
+ <h2>No replay loaded</h2>
+ <p>Start with the sample replay, load the current battle from this browser, or import a battle JSON exported from PowerForge. The studio will show an empty editor only after a replay verifies.</p>
+ <button class="btn" id="emptySample" type="button">Use the sample replay</button>
+</section>
+
+<section id="workspace" hidden>
+ <div class="panel studio-toolbar">
+  <div><span class="eyebrow">2 · SHAPE THE EVIDENCE</span><h2>Panels and exports</h2></div>
+  <div class="toolbar-grid">
+   <div class="field"><label for="eventSelect">Add a replayed event as a panel</label><select id="eventSelect"></select><p class="muted" id="addHint"></p></div>
+   <div class="row toolbar-actions"><button class="btn secondary" id="addEvent" type="button">Add panel</button><button class="btn ghost" id="resetStudio" type="button">Reset from replay</button></div>
+  </div>
+  <div class="row export-actions">
+   <button class="btn" id="exportEvidenceHtml" type="button">Export accessible evidence reader</button>
+   <button class="btn secondary" id="exportEvidenceJson" type="button">Export evidence JSON</button>
+   <button class="btn secondary" id="exportProject" type="button">Export Panelmancer project</button>
+  </div>
+  <p class="muted">The evidence reader is one offline HTML file with the replay, per-panel provenance, audit and limits embedded. The project JSON opens in Panelmancer Book Studio for its separate review and publishing workflow.</p>
+ </div>
+
+ <div class="studio-layout">
+  <section aria-labelledby="panelsHeading">
+   <div class="between"><div><span class="eyebrow">3 · EDIT AND REVIEW</span><h2 id="panelsHeading">Story panels</h2></div><p id="reviewProgress" class="muted" role="status" aria-live="polite"></p></div>
+   <ol class="studio-panels" id="panelList" tabindex="-1"></ol>
+  </section>
+  <aside class="studio-aside">
+   <section class="panel" aria-labelledby="auditHeading"><span class="eyebrow">PUBLICATION AUDIT</span><h2 id="auditHeading">What is still missing</h2><div id="auditBody"></div></section>
+   <section class="panel" aria-labelledby="limitsHeading"><span class="eyebrow">HONEST LIMITS</span><h2 id="limitsHeading">What this evidence cannot prove</h2><ul id="limitsList"></ul></section>
+  </aside>
+ </div>
+</section>
+
+<aside class="panel limits-static" aria-labelledby="staticLimitsHeading">
+ <h2 id="staticLimitsHeading">The evidence boundary, before you start</h2>
+ <ul>
+  <li>Replay verification proves deterministic reproduction under the named rules, not who played or whether a different valid record was substituted.</li>
+  <li>Panels are a selected account. Every replayed turn remains in the source blocks; omitted events are counted, not hidden.</li>
+  <li>Edited captions become adaptations. The original engine-log quotation remains attached with exact character offsets.</li>
+  <li>Review marks are local editorial state, not external fact-checking, rights clearance or publication approval.</li>
+ </ul>
+</aside>
+</main>
+<footer class="footer">PowerForge Chronicle Studio · Verified replay in, inspectable story evidence out.</footer>
+
+<dialog id="editDialog" aria-labelledby="editHeading" aria-describedby="editHint">
+ <form id="editForm">
+  <h2 id="editHeading">Edit panel</h2>
+  <p id="editHint" class="muted">Saving resets this panel’s review mark. If the caption no longer matches the verified quotation, it is labelled an adaptation; the original quotation stays in Event provenance.</p>
+  <div class="field"><label for="editTitle">Panel title</label><input class="input" id="editTitle" maxlength="140" required></div>
+  <div class="field"><label for="editCaption">Caption</label><textarea class="textarea" id="editCaption" maxlength="2000" required></textarea></div>
+  <div class="field"><label for="editNote">Editorial note</label><textarea class="textarea" id="editNote" maxlength="1000"></textarea></div>
+  <div class="field"><label for="editArtCredit">Art credit for the Panelmancer project</label><input class="input" id="editArtCredit" maxlength="300"></div>
+  <p class="error" id="editError" role="alert" hidden></p>
+  <div class="row"><button class="btn" type="submit">Save panel</button><button class="btn ghost" id="editCancel" type="button">Cancel</button></div>
+ </form>
+</dialog>
+<script src="chronicle-studio-ui.js" type="module"></script>
+<script src="../shared/product-ui/bootstrap.js" type="module"></script>
+</body>
+</html>

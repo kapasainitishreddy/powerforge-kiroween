@@ -17,6 +17,7 @@ Mary Shelley's Creature raises questions about the responsibility of creation. T
 | Experiment lab | SQLite compiled to WebAssembly, run in a worker | `forge-lab.html` | Experiments replay inside the battle game |
 | Story layer | Twine 1 story tags (`<<battle>>`, `<<grant>>`, `<<rest>>`, `<<route>>`) | `tales.html` | Story tags authorize a fight and its result routes the story; `replayTale` re-runs the recorded record to verify it |
 | Rules engine | Deterministic turn-based combat with a replay format | `model.js`, `chronicle.js` | Every other part reads the same verified replay |
+| Story evidence | Chronicle Studio (`chronicle-studio.html`) | Verified replay events become editable, provenance-linked panels; the studio exports the same Panelmancer project contract plus an accessible evidence reader |
 
 The point of the category argument is that these four seams run in one app and are checked by tests, not that two monster names were mixed.
 
@@ -30,6 +31,7 @@ Open `powerforge/stitch-proof.html` on the local server to run two *real* cross-
 3. Use **Strike**, **Guard**, the two source abilities or **Fuse**. Inspect mana, shields, enemy intent and the encounter chronicle.
 4. Click **Compare eight hybrid builds** to run a fixed policy against the same opponent under controlled rules.
 5. **Export battle** as verified actions, import the replay and confirm the same outcome. Or export a readable battle-comic HTML file.
+6. Open **Chronicle Studio** from the navigation to edit that verified battle panel by panel. Add omitted events, revise captions (marked as adaptations), approve panels locally, and export an accessible offline evidence reader with the replay, provenance and limits embedded.
 
 ## Implemented
 | Area | What works |
@@ -39,6 +41,7 @@ Open `powerforge/stitch-proof.html` on the local server to run two *real* cross-
 | Testing the idea | Eight-build fixed-policy comparison with bounded turns, not statistical win-probability forecasts. |
 | Portability | Replay JSON, validation, invalid-action rejection and turn undo. |
 | Story output | Battle-to-comic HTML chronicle rebuilt from the replay-verified action list (every frame, in order, not just the last 28 log lines). Each frame carries scene art chosen only by the kind of event (eight AI-generated scenes prepared at author time, not generated at runtime and not drawn from the exact battle); the export is one offline file. |
+| Chronicle Studio | `chronicle-studio.html` loads the current battle, a deterministic sample or an imported `powerforge-replay-v1`, verifies it with two fresh replay runs, and exposes every replayed event as a source block. Key beats start as panels; any omitted event can be added. Titles, captions and notes are editable: a changed caption becomes an adaptation, the original engine-log quotation stays linked with exact offsets, action number, turn and post-event state, and editing resets the local review mark. Removal keeps the source and counts the omission. Exports one accessible offline HTML evidence reader (replay, provenance, audit and limits embedded as inert JSON), an evidence JSON file and the same Panelmancer project contract. No generated narration and no runtime imagery presented as evidence. |
 | Fork the fight | Pick any move of a recorded battle and see what every other move would have led to, with a measured reason (damage, energy, shield, damage taken). Recorded moves keep their real continuation; other moves are followed by a stated finish policy (fuse when affordable, otherwise guard), so results are policy-dependent candidates, not proof of cause or optimal play. A turning-point search and a "Play this fork" button (undoable) are included. |
 | Lab to story | A replay found in the Forge Lab (SQL results, Download replay) can be loaded at a fight in Forge Tales. It is only a plan: each move runs through the story's own combat rules, party check and health, so the story, not the lab, decides the outcome. A replay for another foe or arena is rejected. If a move is no longer affordable the line stops and you finish the fight. 4 Node tests (`tests/powerforge-lab-to-tale.test.mjs`). |
 | Forge Tales | A separate page (`tales.html`): an original Twine 1 format story whose tags set up fights, with fight results routing the story, health carried between fights and a replay-verified record. Supports the tags in `tales.js` only (`<<grant>>`, `<<rest>>`, `<<battle>>`, `<<route>>`), not arbitrary Twine files. |
@@ -79,10 +82,11 @@ From the development root:
 npm test
 node --test tests/forge-lab.test.mjs
 node --test tests/powerforge-stitch.test.mjs
+node --test tests/powerforge-chronicle-studio.test.mjs
 python tests/forge-lab-browser.py
 ```
 
-`npm test` runs the full cross-product Node suite. The two focused `node --test` commands cover the SQLite/WebAssembly experiment matrix and the Twine-story/combat/storyboard integration seams respectively. The Python script requires Playwright with Chromium and Firefox installed and runs the Forge Lab browser acceptance suite against a local server, writing screenshots to `/tmp`.
+`npm test` runs the full cross-product Node suite. The focused `node --test` commands cover the SQLite/WebAssembly experiment matrix, the Twine-story/combat/storyboard integration seams, and the Chronicle Studio evidence workflow (provenance, adaptation, review, panel limits, fail-closed imports, accessible offline export and cache wiring) respectively. The Python script requires Playwright with Chromium and Firefox installed and runs the Forge Lab browser acceptance suite against a local server, writing screenshots to `/tmp`.
 
 ## Licenses and credits
 

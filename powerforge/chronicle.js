@@ -10,7 +10,7 @@ import {validateProject} from '../panelmancer/rebirth/model.js';
 
 const MAX_PANELS = 12;
 
-function excerpt(text) {
+export function excerpt(text) {
   if (text.length <= 440) return text;
   const stop = text.lastIndexOf(' ', 440);
   return text.slice(0, stop > 250 ? stop : 440);
@@ -41,7 +41,7 @@ function captureTurns(state, actions) {
   return { turns, final: state };
 }
 
-function panelTitle(turn, foeShort = 'Colossus') {
+export function panelTitle(turn, foeShort = 'Colossus') {
   if (turn.turn === 0) return 'the awakening';
   const text = turn.lines.join(' ');
   if (/Victory/.test(text)) return `Turn ${turn.turn}: the ${foeShort} is sealed`;

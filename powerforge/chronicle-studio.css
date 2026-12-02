@@ -1,0 +1,53 @@
+/* Chronicle Studio: responsive, keyboard-first evidence editing. */
+.chronicle-studio{max-width:1240px}
+.chronicle-studio h1{font-size:clamp(2rem,5vw,3.4rem);max-width:18ch}
+.chronicle-studio h2{font-size:1.25rem}
+.chronicle-studio .lab-intro{max-width:820px}
+source-actions{margin:14px 0}
+.error{border-left:3px solid #ff9b8a;background:#3a1d2055;color:#ffd7cf;padding:10px 14px;border-radius:8px}
+.replay-summary{margin-top:18px;border-top:1px solid var(--line);padding-top:16px}
+.summary-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0}
+.summary-grid div{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#101721;min-width:0}
+.summary-grid dt{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--sub);font-weight:700}
+.summary-grid dd{margin:3px 0 0;font-weight:600}
+.empty-state{text-align:center;padding:36px 22px}
+.empty-state p{max-width:62ch;margin-left:auto;margin-right:auto}
+.studio-toolbar{margin-bottom:20px}
+.toolbar-grid{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:end;margin:14px 0}
+.toolbar-actions{align-items:center}
+.export-actions{border-top:1px solid var(--line);padding-top:16px}
+.studio-layout{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:20px;align-items:start}
+.studio-aside{display:grid;gap:20px;position:sticky;top:18px}
+.studio-aside h2{font-size:1.05rem}
+.studio-aside h3{font-size:.85rem;margin:16px 0 6px}
+.studio-aside ul{padding-left:20px;margin:0;display:grid;gap:8px;font-size:13px}
+.studio-panels{list-style:none;padding:0;margin:16px 0 0;display:grid;gap:16px;counter-reset:panel}
+.studio-panel{border:1px solid var(--line);border-radius:var(--radius);background:#141a25d9;padding:20px;min-width:0}
+.studio-panel h3{font-family:var(--display);font-size:1.3rem;margin:4px 0 8px}
+.studio-panel .eyebrow{margin:0}
+.badges{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.panel-caption{font-size:1.02rem;line-height:1.7}
+.panel-caption p{margin:0 0 .55em}
+.panel-caption p:last-child{margin-bottom:0}
+.panel-note{font-size:13px;color:var(--sub);border-left:2px solid var(--line);padding-left:12px}
+.studio-panel blockquote{margin:12px 0;padding:10px 16px;border-left:3px solid var(--gold);background:#1a181355;border-radius:0 10px 10px 0}
+.studio-panel blockquote p{margin:6px 0}
+.studio-panel details{margin-top:14px;border-top:1px solid var(--line);padding-top:8px}
+.studio-panel summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700;font-size:13px}
+.provenance{display:grid;grid-template-columns:minmax(120px,max-content) 1fr;gap:6px 14px;font-size:12px;margin:10px 0}
+.provenance dt{font-weight:700;color:var(--sub)}
+.provenance dd{margin:0}
+.studio-panel pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0a1118;border:1px solid var(--line);border-radius:10px;padding:12px;font:12px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;max-height:280px;overflow:auto}
+.studio-panel h4{font-size:12px;margin:14px 0 6px}
+.panel-actions{margin-top:14px}
+.panel-actions .btn{font-size:11px;padding:8px 12px}
+.limits-static{margin-top:24px}
+.limits-static ul{display:grid;gap:8px;padding-left:20px;font-size:13px;max-width:90ch}
+#editDialog{width:min(620px,calc(100vw - 28px));max-height:min(88dvh,820px);border:1px solid var(--line);border-radius:20px;background:var(--surface);color:var(--white);padding:24px;overflow:auto}
+#editDialog::backdrop{background:#05080cc9;backdrop-filter:blur(5px)}
+#editDialog form{display:grid;gap:14px}
+#editDialog .row{margin-top:4px}
+#editDialog .error{margin:0}
+@media(max-width:1000px){.studio-layout{grid-template-columns:1fr}.studio-aside{position:static;grid-template-columns:repeat(2,minmax(0,1fr))}.summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:680px){.toolbar-grid{grid-template-columns:1fr}.studio-aside{grid-template-columns:1fr}.summary-grid{grid-template-columns:1fr}.provenance{grid-template-columns:1fr}.studio-panel{padding:16px}.chronicle-studio h1{font-size:2rem}.export-actions .btn{width:100%}}
+@media(prefers-reduced-motion:reduce){.chronicle-studio *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}

@@ -21,6 +21,8 @@ function install(){
     commands=[command('Build experiment matrix','buildLab'),command('Find experiments with current filters','queryLab'),command('Example: beat Leech without Fuse','exampleLab'),command('Export SQLite database','exportLab',{key:'save',hint:'Ctrl / ⌘ S'}),command('Cancel experiment build','cancelLab')];
   }else if(product==='powerforge'&&byId('taleExport')){
     commands=[command('Export tale record','taleExport',{key:'save',hint:'Ctrl / ⌘ S'}),command('Undo last tale step','taleUndo',{key:'undo',hint:'Ctrl / ⌘ Z'}),command('Restart this tale','taleReset'),command('Export tale comic strip','taleComic')];
+  }else if(product==='powerforge'&&byId('chronicleStudio')){
+    commands.push(command('Load current battle replay','loadCurrent'),command('Use the sample replay','loadSample'),command('Export accessible story evidence','exportEvidenceHtml',{key:'save',hint:'Ctrl / ⌘ S',keywords:'chronicle panels provenance html'}),command('Export evidence JSON','exportEvidenceJson'),command('Export Panelmancer project','exportProject'));
   }else if(product==='powerforge')commands.push(
     command('Export battle replay','exportLog',{key:'save',hint:'Ctrl / ⌘ S'}),command('Undo the last battle turn','undoTurn',{key:'undo',hint:'Ctrl / ⌘ Z'}),command('Compare hybrid builds','compareBuilds'),command('Forge a new creature','start'),command('Export the battle comic','exportComic'),command('Publish as Panelmancer chronicle','exportChronicle',{keywords:'rebirth chronicle comic export'})
   );else if(product==='touchcore'){
