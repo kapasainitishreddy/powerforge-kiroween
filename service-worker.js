@@ -1,5 +1,5 @@
 /* PowerForge: public assets only. Personal documents never enter this cache. */
-const CACHE="powerforge-beta-complete-v1",PREFIX="powerforge-";
+const CACHE="powerforge-case-report-v1",PREFIX="powerforge-";
 const FILES=[
   "ATTRIBUTION.md",
   "MEDIA_REVIEW.json",
@@ -33,6 +33,7 @@ const FILES=[
   "powerforge/assets/comic/strike.png",
   "powerforge/assets/comic/victory.png",
   "powerforge/case-model.js",
+  "powerforge/case-report.js",
   "powerforge/case-ui.js",
   "powerforge/case-worker.js",
   "powerforge/case.css",

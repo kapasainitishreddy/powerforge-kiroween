@@ -59,8 +59,22 @@ These notes cover the three features added on `feature/chronicle-studio` after t
 ### Focused tests
 `tests/powerforge-expedition-comic.test.mjs` (6 tests) uses the checked-in full fixture, independently checks a turn state with `createBattle`/`act`, verifies rest choices, rejects tampered replays, checks all three encounters and jump anchors, and verifies offline attribution/art.
 
-## 5. Portable case log backup and restore
+## 6. Shareable case report
 
+### Reproducible walkthrough
+1. In `powerforge/case.html`, make progress (or solve both stages).
+2. Choose **Download case report**. The browser downloads a plain-text report separate from the JSON backup.
+3. A partial report lists only discovered facts and says no conclusion is verified. A solved report includes the verified stage conclusions and the case effect available in Forge Tales.
+
+### Actual design decisions
+- `case-report.js` uses `loadLog`, the existing `timeline` ordering and `sceneUnlocked`/`secondSceneUnlocked`/`caseConclusion`. It never reads storage, mutates the log or includes undiscovered facts/hidden resolution.
+- Empty logs produce an accessible status instead of a download. Success reports counts and question total.
+- The report is plain text with hour groups, IDs, witnesses, places, claims and signed status; the JSON backup remains a separate control.
+
+### Focused tests
+`tests/powerforge-case-report.test.mjs` (5 tests) covers empty/partial/solved content, chronology, signed status and UI wiring. `tests/case-report.browser.cjs` downloads actual report bytes at 390px for partial and solved cases and verifies the saved log is unchanged.
+
+## 5. Portable case log backup and restore
 ### Reproducible walkthrough
 1. In `powerforge/case.html`, discover facts through the real SQLite questions, then use **Export case log**. The download is a versioned `powerforge-case-backup-v1` JSON file capped at 4 KB and contains only the log.
 2. In another browser profile, open the case page and choose **Import case log**. The file is validated before storage or UI changes. If progress already exists, confirm replacement or cancel.
@@ -101,7 +115,7 @@ These notes cover the three features added on `feature/chronicle-studio` after t
 
 ## Verification log
 
-- `npm test`: 202 tests, 202 pass, 0 fail (11 suites).
+- `npm test`: 207 tests, 207 pass, 0 fail (11 suites).
 - `npm run build`: `Built PowerForge into public/`.
 - `node --check` on every new/modified module, including the exporter and browser script: pass.
 - Local HTTP cache check: 75 files, 0 failures; studio page 200.

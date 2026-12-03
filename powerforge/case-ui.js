@@ -1,5 +1,6 @@
 import {EVIDENCE,QUERIES,emptyLog,loadLog,recordQueryResult,accuse,suggestQuestion,sceneUnlocked,secondSceneUnlocked,timeline,citeEvidence,serializeCaseBackup,parseCaseBackup,CASE_BACKUP_MAX} from './case-model.js';
 import {caseConclusion,CASE_EFFECT_KEY} from './case-effect.js';
+import {caseReport,CASE_REPORT_FILENAME} from './case-report.js';
 import {escapeHtml,download} from '../shared/common.js';const $=id=>document.getElementById(id),KEY='kiroween.powerforge.case.v1';
 let log=(()=>{try{return loadLog(localStorage.getItem(KEY));}catch{return emptyLog();}})(),worker=null,querySeq=0,restoreBoundary=0;
 const options={place:[...new Set(EVIDENCE.map(e=>e.place))],witness:[...new Set(EVIDENCE.map(e=>e.witness))],hour:[...new Set(EVIDENCE.map(e=>e.hour))].sort((a,b)=>a-b)};
@@ -106,6 +107,12 @@ $('caseUseConclusion').onclick=()=>{
 $('caseExport').onclick=()=>{
  try{download('powerforge-case-backup.json',serializeCaseBackup(log));$('backupStatus').textContent='Case log exported. It contains only this case log, not the Forge Tales conclusion.';}
  catch(error){$('backupStatus').textContent='Export failed: '+error.message;}
+};
+$('caseReport').onclick=()=>{
+ const report=caseReport(log);
+ if(!report.ok){$('backupStatus').textContent=report.message;return;}
+ download(CASE_REPORT_FILENAME,report.text,'text/plain');
+ $('backupStatus').textContent=`Case report downloaded: ${report.count} discovered fact(s), ${report.queries} question(s).`;
 };
 $('caseImport').addEventListener('change',async event=>{
  const file=event.target.files[0];
