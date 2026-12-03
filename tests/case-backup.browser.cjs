@@ -155,6 +155,7 @@ async function solveBoth(page){
      window.__origSetItem=Storage.prototype.setItem;
      Storage.prototype.setItem=function(k,v){if(k===key)throw new DOMException('QuotaExceededError','QuotaExceededError');return window.__origSetItem.call(this,k,v);};
     },'kiroween.powerforge.case.v1');
+    pageC.once('dialog',dialog=>dialog.accept());
     await pageC.setInputFiles('#caseImport',transfer);
     await pageC.waitForFunction(()=>document.querySelector('#backupStatus').textContent.includes('Import failed'));
     assert.equal(await pageC.evaluate(()=>localStorage.getItem('kiroween.powerforge.case.v1')),beforeFailed,'failed import leaves the saved case intact');
@@ -165,6 +166,53 @@ async function solveBoth(page){
     await pageC.waitForFunction(()=>document.querySelector('#caseAsk').disabled===false);
     assert.match(await pageC.locator('#logSummary').innerText(),/4 of 7 facts found in 1 questions/,'reload keeps the prior case');
     await contextC.close();
+
+    // Worker reply race: delay a genuine SQLite results message across a
+    // successful restore. The stale result must not overwrite restored state,
+    // while queries issued after the restore boundary must still apply.
+    const emptyBackup=path.join(artifacts,'case-backup-empty.json');
+    fs.writeFileSync(emptyBackup,JSON.stringify({schema:'powerforge-case-backup-v1',version:1,log:{schema:'powerforge-case-v2',found:[],queries:0,solved:false,culprit:false}}));
+    const contextD=await browser.newContext({viewport:{width:390,height:960},acceptDownloads:true});
+    const pageD=await contextD.newPage();
+    await pageD.addInitScript(()=>{
+     const RealWorker=window.Worker;
+     window.__delayResults=false;
+     window.Worker=class extends RealWorker{
+      constructor(...args){
+       super(...args);
+       let handler=null;
+       Object.defineProperty(this,'onmessage',{configurable:true,get:()=>handler,set:fn=>{handler=fn;}});
+       this.addEventListener('message',event=>{
+        if(window.__delayResults&&event.data&&event.data.type==='results')setTimeout(()=>{try{handler?.call(this,event);}catch{}},1500);
+        else handler?.call(this,event);
+       });
+      }
+     };
+    });
+    await pageD.goto(base+'/powerforge/case.html');
+    await pageD.waitForFunction(()=>document.querySelector('#caseAsk').disabled===false);
+    await pageD.evaluate(()=>{window.__delayResults=true;});
+    await pageD.click('#caseSuggest');
+    await pageD.click('#caseAsk');
+    await pageD.setInputFiles('#caseImport',emptyBackup);
+    await pageD.waitForFunction(()=>document.querySelector('#backupStatus').textContent.includes('Case log restored'));
+    assert.match(await pageD.locator('#logSummary').innerText(),/0 of 7 facts found in 0 questions/);
+    await pageD.waitForTimeout(1800);
+    assert.match(await pageD.locator('#logSummary').innerText(),/0 of 7 facts found in 0 questions/,'stale pre-restore result is ignored');
+    assert.equal(await pageD.evaluate(()=>JSON.parse(localStorage.getItem('kiroween.powerforge.case.v1')).found.length),0);
+    await pageD.evaluate(()=>{window.__delayResults=false;});
+    await pageD.click('#caseSuggest');
+    await pageD.click('#caseAsk');
+    await pageD.waitForFunction(()=>document.querySelector('#logSummary').textContent.includes('in 1 questions'));
+    assert.match(await pageD.locator('#logSummary').innerText(),/4 of 7 facts/,'new queries after the restore boundary still apply');
+    await pageD.evaluate(()=>{window.__delayResults=true;});
+    await pageD.click('#caseSuggest');
+    await pageD.click('#caseAsk');
+    await pageD.setInputFiles('#caseImport',invalid);
+    await pageD.waitForFunction(()=>document.querySelector('#backupStatus').textContent.includes('Import rejected'));
+    await pageD.waitForTimeout(1800);
+    assert.match(await pageD.locator('#logSummary').innerText(),/in 2 questions/,'rejected import leaves pending results alone');
+    await contextD.close();
    }finally{
     await browser.close();
    }

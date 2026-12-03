@@ -65,5 +65,10 @@ test('the case page exposes accessible export/import controls and a live status'
  assert.ok(importHandler.indexOf('storeLog(imported)')<importHandler.indexOf('log=imported'));
  assert.ok(js.includes('function storeLog(value)'));
  assert.ok(js.includes('localStorage.getItem(KEY)===text'));
+ assert.ok(js.includes('let log=(()=>{try{return loadLog(localStorage.getItem(KEY));}catch{return emptyLog();}})(),worker=null,querySeq=0,restoreBoundary=0;'));
+ assert.ok(js.includes('data.id<=restoreBoundary'));
+ assert.ok(js.includes('restoreBoundary=querySeq'));
+ const worker=readFileSync(new URL('../powerforge/case-worker.js',import.meta.url),'utf8');
+ assert.ok(worker.includes('id:data.id'));
  assert.ok(!importHandler.includes('CASE_EFFECT_KEY'),'import never sets the Forge Tales effect');
 });

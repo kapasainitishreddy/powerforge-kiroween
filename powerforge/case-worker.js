@@ -12,7 +12,7 @@ self.onmessage=async ({data})=>{
    if(!db)throw Error('Case file is not loaded');
    const q=buildQuery(data.name,data.value),stmt=db.prepare(q.sql),rows=[];
    try{stmt.bind(q.params);while(stmt.step())rows.push(stmt.getAsObject());}finally{stmt.free();}
-   self.postMessage({type:'results',sql:q.sql,params:q.params,rows});
+   self.postMessage({type:'results',id:data.id,sql:q.sql,params:q.params,rows});
   }else throw Error('Unknown command');
  }catch(e){self.postMessage({type:'error',message:e.message});}
 };

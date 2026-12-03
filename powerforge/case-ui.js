@@ -1,7 +1,7 @@
 import {EVIDENCE,QUERIES,emptyLog,loadLog,recordQueryResult,accuse,suggestQuestion,sceneUnlocked,secondSceneUnlocked,timeline,citeEvidence,serializeCaseBackup,parseCaseBackup,CASE_BACKUP_MAX} from './case-model.js';
 import {caseConclusion,CASE_EFFECT_KEY} from './case-effect.js';
 import {escapeHtml,download} from '../shared/common.js';const $=id=>document.getElementById(id),KEY='kiroween.powerforge.case.v1';
-let log=(()=>{try{return loadLog(localStorage.getItem(KEY));}catch{return emptyLog();}})(),worker=null;
+let log=(()=>{try{return loadLog(localStorage.getItem(KEY));}catch{return emptyLog();}})(),worker=null,querySeq=0,restoreBoundary=0;
 const options={place:[...new Set(EVIDENCE.map(e=>e.place))],witness:[...new Set(EVIDENCE.map(e=>e.witness))],hour:[...new Set(EVIDENCE.map(e=>e.hour))].sort((a,b)=>a-b)};
 function storeLog(value){
  const text=JSON.stringify(value);
@@ -68,6 +68,7 @@ if(worker){
  worker.onmessage=({data})=>{
   if(data.type==='ready'){$('caseAsk').disabled=false;$('caseStatus').textContent='Case file loaded locally.';}
   if(data.type==='results'){
+   if(Number.isInteger(data.id)&&data.id<=restoreBoundary)return;
    log=recordQueryResult(log,data.rows);save();renderLog();
    $('caseResults').innerHTML=data.rows.length?'<table><thead><tr>'+Object.keys(data.rows[0]).map(k=>'<th>'+escapeHtml(k)+'</th>').join('')+'</tr></thead><tbody>'+data.rows.map(r=>'<tr>'+Object.values(r).map(v=>'<td>'+escapeHtml(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table>':'<p>No matching statements.</p>';
    $('caseSql').textContent=data.sql+'\n\nBound parameters: '+JSON.stringify(data.params);$('caseShow').hidden=false;
@@ -78,7 +79,7 @@ if(worker){
  worker.postMessage({type:'init'});
 }
 $('caseSuggest').onclick=()=>{const s=suggestQuestion(log);if(!s){$('caseStatus').textContent='Every fact is already in your log.';return;}$('caseQuery').value=s.name;fillValues();$('caseValue').value=String(s.value);$('caseStatus').textContent='Try "'+s.label+'" with '+(s.name==='byHour'?s.value+':00':s.value)+'. It should turn up '+s.gain+' new fact'+(s.gain===1?'':'s')+'. Press Ask.';};
-$('caseForm').onsubmit=e=>{e.preventDefault();worker?.postMessage({type:'query',name:$('caseQuery').value,value:$('caseValue').value});};
+$('caseForm').onsubmit=e=>{e.preventDefault();const id=++querySeq;worker?.postMessage({type:'query',id,name:$('caseQuery').value,value:$('caseValue').value});};
 $('accuseForm').onsubmit=e=>{e.preventDefault();const r=accuse(log,[$('acc1').value,$('acc2').value,$('acc3').value]);if(r.ok){log=r.log;save();renderLog();$('accuseStatus').textContent='The case holds. ✓';}else $('accuseStatus').textContent=r.error;};
 $('culpritForm').onsubmit=e=>{e.preventDefault();const r=accuse(log,[$('cul1').value,$('cul2').value,$('cul3').value],2);if(r.ok){log=r.log;save();renderLog();$('culpritStatus').textContent='Warden Pell. The case holds. ✓';}else $('culpritStatus').textContent=r.error;};
 $('logReset').onclick=()=>{log=emptyLog();save();renderLog();$('accuseStatus').textContent='';$('culpritStatus').textContent='';$('caseResults').replaceChildren();$('caseShow').hidden=true;$('caseConclusionStatus').textContent='';};
@@ -109,6 +110,7 @@ $('caseImport').addEventListener('change',async event=>{
    $('backupStatus').textContent='Import failed: this browser could not save the restored case. Your current case log is unchanged.';
    return;
   }
+  restoreBoundary=querySeq;
   log=imported;renderLog();
   $('caseResults').replaceChildren();$('caseShow').hidden=true;$('accuseStatus').textContent='';$('culpritStatus').textContent='';
   $('backupStatus').textContent=`Case log restored: ${log.found.length} fact(s), ${log.queries} question(s).`;
