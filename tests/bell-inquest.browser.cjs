@@ -92,6 +92,7 @@ async function run(browser,width,base){
    assert.ok(tableMetrics.scrollWidth>tableMetrics.clientWidth,'the details table scrolls inside its own region');
    await region.focus();
    assert.equal(await page.evaluate(()=>document.activeElement.getAttribute('aria-label')),'Paired testimony details');
+   assert.ok(await page.locator('#inquestPanel').evaluate(el=>el.clientWidth)<=390,'the Bell Inquest grid item stays within the 390px viewport');
   }else{
    assert.ok(tableMetrics.scrollWidth<=tableMetrics.clientWidth+1,'desktop table keeps its natural layout');
   }

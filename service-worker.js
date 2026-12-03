@@ -1,5 +1,5 @@
 /* PowerForge: public assets only. Personal documents never enter this cache. */
-const CACHE="powerforge-bell-inquest-mobile-v1",PREFIX="powerforge-";
+const CACHE="powerforge-bell-inquest-mobile-v2",PREFIX="powerforge-";
 const FILES=[
   "ATTRIBUTION.md",
   "MEDIA_REVIEW.json",
