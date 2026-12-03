@@ -81,6 +81,20 @@ async function run(browser,width,base){
    assert.ok(text.includes(expected),'comparison shows '+expected);
   }
   assert.equal(await page.locator('#inquestResult tbody tr').count(),2);
+  const region=page.locator('#inquestResult [role=region][aria-label="Paired testimony details"]');
+  assert.equal(await region.count(),1);
+  assert.equal(await region.getAttribute('tabindex'),'0');
+  const tableMetrics=await region.evaluate(el=>{const cell=el.querySelector('th');const style=getComputedStyle(el);return {overflowX:style.overflowX,clientWidth:el.clientWidth,scrollWidth:el.scrollWidth,whiteSpace:getComputedStyle(cell).whiteSpace,wordBreak:getComputedStyle(cell).wordBreak};});
+  assert.equal(tableMetrics.whiteSpace,'nowrap');
+  assert.equal(tableMetrics.wordBreak,'normal');
+  if(width===390){
+   assert.equal(tableMetrics.overflowX,'auto');
+   assert.ok(tableMetrics.scrollWidth>tableMetrics.clientWidth,'the details table scrolls inside its own region');
+   await region.focus();
+   assert.equal(await page.evaluate(()=>document.activeElement.getAttribute('aria-label')),'Paired testimony details');
+  }else{
+   assert.ok(tableMetrics.scrollWidth<=tableMetrics.clientWidth+1,'desktop table keeps its natural layout');
+  }
   const downloadPromise=page.waitForEvent('download');
   await page.click('#inquestReceipt');
   const download=await downloadPromise;
