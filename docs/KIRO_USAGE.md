@@ -1,5 +1,16 @@
 # How PowerForge used Kiro
 
+## Shareable case report · December 2, 2026
+
+Amazon Ergo added a readable plain-text report for The Thirteenth Bell, separate from the JSON backup.
+
+- **Report:** `case-report.js` uses the saved log, existing timeline ordering and `sceneUnlocked`/`secondSceneUnlocked`/`caseConclusion`. It prints counts, chronological discovered evidence with IDs, witnesses, places, claims, times and signed status, plus only verified stage conclusions and the Forge Tales effect when stage 2 is solved. Partial reports never list undiscovered facts or the hidden resolution.
+- **UI:** `case.html` adds **Download case report** beside the JSON backup. Empty logs get an accessible "No case progress" status; successful downloads report counts. The export is read-only and does not touch storage.
+- **Tests:** `tests/powerforge-case-report.test.mjs` (5 tests) covers empty/partial/solved content, chronology, signed status and UI wiring. `tests/case-report.browser.cjs` downloads actual report bytes at 390px for partial and solved cases, verifies no hidden resolution, and checks the saved log is unchanged.
+- **Checks:** `npm test` 207 passing (11 suites); `npm run build` passes; `node --check` on the new modules and browser script passes; `git diff --check` from both `309c029` and `7ef8e19` passes. Cache moved to `powerforge-case-report-v1` and `case-report.js` is in the offline allowlist.
+- **Commit:** [ebfca43](https://github.com/kapasainitishreddy/powerforge-kiroween/commit/ebfca439dd935be8c3a87d45aef66afeed979ae9). No push, deploy, publish or PR.
+- **Kiro estimate (assistant judgment, not metered):** one focused report implementation, test and documentation loop. Exact credit use is not exposed and is not claimed.
+
 ## Case restore ordering and worker-reply race · December 2, 2026
 
 Chromium verified the actual case transfer and quota-failure behavior. Two follow-ups were then reproduced and fixed.
