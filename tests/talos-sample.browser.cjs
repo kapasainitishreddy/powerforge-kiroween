@@ -68,9 +68,12 @@ function waitForServer(url,child){
      localStorage.setItem('kiroween.powerforge.case.v1',JSON.stringify({sentinel:'case'}));
      localStorage.setItem('talos.sample.canary',JSON.stringify({sentinel:'canary'}));
     });
+    // The PowerForge landing page initializes its own saves (for example
+    // kiroween.powerforge.replay.v1), so visit it before taking the baseline.
+    await page.goto(base+'/powerforge/');
+    await page.waitForLoadState('networkidle');
     const initial=await snapshot();
     // Real document load through the deep link (relative to the base).
-    await page.goto(base+'/powerforge/');
     await page.goto(base+'/powerforge/tales.html#talosSample');
     await page.waitForFunction(()=>document.querySelector('#talosStatus').textContent==='Sample receipt reproduces this simulation.');
     assert.deepEqual(await snapshot(),initial,'deep-link load leaves saves as they were');
