@@ -1,5 +1,5 @@
 /* PowerForge: public assets only. Personal documents never enter this cache. */
-const CACHE="powerforge-reconstruct-bell-v1",PREFIX="powerforge-";
+const CACHE="powerforge-talos-archive-v1",PREFIX="powerforge-";
 const FILES=[
   "ATTRIBUTION.md",
   "MEDIA_REVIEW.json",
@@ -63,6 +63,8 @@ const FILES=[
   "powerforge/stitch-proof.js",
   "powerforge/style.css",
   "powerforge/tales-ui.js",
+  "powerforge/talos-archive-ui.js",
+  "powerforge/talos-archive.js",
   "powerforge/tales.css",
   "powerforge/tales.html",
   "powerforge/tales.js",

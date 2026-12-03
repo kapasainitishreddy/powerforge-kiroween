@@ -20,8 +20,17 @@
  <p id="inquestStatus" role="status" aria-live="polite"></p>
  <div id="inquestResult"></div>
 </section>
+<section class="panel talos-archive" id="talosArchive" aria-labelledby="talosHeading">
+ <span class="eyebrow">TALOS EVIDENCE ARCHIVE / READ-ONLY RECEIPT CHECK</span>
+ <h2 class="display" id="talosHeading">The giant’s weakest joint was a piece of information.</h2>
+ <p class="muted">Talos was a bronze guardian with one vulnerable joint. Here the exposed joint is information: a Bell Inquest receipt that can be opened, checked and falsified. After Apollonius, <em>Argonautica</em> 4.1638+, retold in original wording; no ancient text is reproduced.</p>
+ <div class="field"><label for="talosFile">Bell Inquest receipt (JSON, 16 KB maximum)</label><input class="input" id="talosFile" type="file" accept="application/json,.json" aria-describedby="talosHelp"></div>
+ <p class="muted" id="talosHelp">Verifies only that the receipt reproduces this deterministic simulation. It does not verify real-world facts or identity. Nothing is uploaded or saved.</p>
+ <p id="talosStatus" role="status" aria-live="polite">Choose a receipt downloaded from The Bell Inquest.</p>
+ <div id="talosResult" aria-live="polite"></div>
+</section>
 <section class="panel"><h2 class="display" style="margin:0 0 6px">Your tale so far</h2><p class="muted" id="taleProof" role="status"></p><ol class="tales-path" id="talePath"></ol><div class="row"><button class="btn secondary" id="taleComic">Export as a comic strip</button><button class="btn secondary" id="taleChronicle">Export verified chronicle</button></div></section>
 </main>
 <footer class="footer">PowerForge Forge Tales · Story rules and combat rules each decide part of the outcome. Replay re-runs both.</footer>
-<script src="tales-ui.js" type="module"></script><script src="../shared/product-ui/bootstrap.js" type="module"></script>
+<script src="tales-ui.js" type="module"></script><script src="talos-archive-ui.js" type="module"></script><script src="../shared/product-ui/bootstrap.js" type="module"></script>
 </body></html>

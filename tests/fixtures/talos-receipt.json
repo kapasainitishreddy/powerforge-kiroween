@@ -1,0 +1,148 @@
+{
+  "schema": "powerforge-bell-inquest-v1",
+  "title": "The Thirteenth Stroke, heard twice",
+  "framing": "The bellkeeper hears the same thirteenth stroke twice, once for each version of testimony.",
+  "inputs": {
+    "baseline": {
+      "schema": "powerforge-replay-v1",
+      "rules": 3,
+      "config": {
+        "formA": "wraith",
+        "formB": "banshee",
+        "arena": "crypt",
+        "foe": "warden"
+      },
+      "actions": [
+        "guard"
+      ]
+    },
+    "withEvidence": {
+      "schema": "powerforge-replay-v1",
+      "rules": 3,
+      "config": {
+        "formA": "wraith",
+        "formB": "banshee",
+        "arena": "crypt",
+        "foe": "warden"
+      },
+      "actions": [
+        "guard"
+      ],
+      "evidence": {
+        "schema": "powerforge-case-effect-v1",
+        "id": "warden-cut-rope-timing",
+        "title": "The cut-rope timing",
+        "conclusion": "Warden Pell was the second figure beside the cut rope.",
+        "evidenceIds": [
+          "EV-05",
+          "EV-06",
+          "EV-07"
+        ],
+        "evidence": [
+          {
+            "id": "EV-05",
+            "witness": "Sexton Dova",
+            "place": "North Tower",
+            "hour": 12,
+            "claim": "Saw the rope cut and a second figure in the tower.",
+            "signed": 1
+          },
+          {
+            "id": "EV-06",
+            "witness": "Gatekeeper Brann",
+            "place": "Cathedral Gate",
+            "hour": 12,
+            "claim": "Warden Pell left the gate before the twelfth stroke and came back with soot on his hands.",
+            "signed": 1
+          },
+          {
+            "id": "EV-07",
+            "witness": "Ledger Clerk Imre",
+            "place": "Archive",
+            "hour": 11,
+            "claim": "Warden Pell signed out the tower key at eleven.",
+            "signed": 1
+          }
+        ],
+        "shieldBonus": 12,
+        "mechanic": "The first Guard in the warded encounter adds 12 extra shield."
+      }
+    },
+    "withoutEvidence": {
+      "schema": "powerforge-replay-v1",
+      "rules": 3,
+      "config": {
+        "formA": "wraith",
+        "formB": "banshee",
+        "arena": "crypt",
+        "foe": "warden"
+      },
+      "actions": [
+        "guard"
+      ]
+    }
+  },
+  "evidence": {
+    "effectId": "warden-cut-rope-timing",
+    "evidenceIds": [
+      "EV-05",
+      "EV-06",
+      "EV-07"
+    ],
+    "turn": 1,
+    "actionIndex": 0,
+    "wardGrant": 12
+  },
+  "outcomes": {
+    "withEvidence": {
+      "status": "fighting",
+      "turn": 2,
+      "hp": 108,
+      "maxHp": 108,
+      "mana": 100,
+      "shield": 11,
+      "enemyHp": 150,
+      "enemyMax": 150,
+      "wardUsed": true,
+      "log": [
+        "T1: Glass lash hits for 0 (20 blocked).",
+        "T1: Case evidence EV-05, EV-06, EV-07: the cut-rope timing adds 12 shield to this first Guard.",
+        "T1: You guard (+19 shield) and recover 17 energy.",
+        "The Mirror Warden awakens. On Mirror stance turns, 60% of the direct damage you deal is reflected onto you (delayed deadline damage is not, and a Mirror Overload of two identical sources cannot be reflected). Defend then, strike on the others."
+      ]
+    },
+    "withoutEvidence": {
+      "status": "fighting",
+      "turn": 2,
+      "hp": 107,
+      "maxHp": 108,
+      "mana": 100,
+      "shield": 0,
+      "enemyHp": 150,
+      "enemyMax": 150,
+      "wardUsed": false,
+      "log": [
+        "T1: Glass lash hits for 1 (19 blocked).",
+        "T1: You guard (+19 shield) and recover 17 energy.",
+        "The Mirror Warden awakens. On Mirror stance turns, 60% of the direct damage you deal is reflected onto you (delayed deadline damage is not, and a Mirror Overload of two identical sources cannot be reflected). Defend then, strike on the others."
+      ]
+    },
+    "postStrikeDelta": {
+      "shield": 11,
+      "hp": 1,
+      "mana": 0,
+      "enemyHp": 0
+    }
+  },
+  "provenance": {
+    "entity": "The Thirteenth Bell conclusion EV-05/06/07 and the recorded encounter",
+    "activity": "Two deterministic replays of the same loadout and action prefix through the first Guard",
+    "agent": "PowerForge rules engine; player-selected loadout and actions"
+  },
+  "limits": [
+    "Paired deterministic game simulation, not an empirical causal estimate.",
+    "Only the first Guard and its immediate post-strike state are compared; later turns are not simulated.",
+    "The +12 ward grant is a rule input; post-strike shield and health are outcomes after the same enemy response.",
+    "The comparison is unavailable if the evidence, replay, loadout or action prefix is invalid or incomplete."
+  ]
+}

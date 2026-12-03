@@ -1,5 +1,16 @@
 # How PowerForge used Kiro
 
+## Talos Evidence Archive · December 2, 2026
+
+Amazon Ergo added a read-only Bell Inquest receipt verifier to Forge Tales in a fresh worktree from `32864e3447c60dfdf44d5bdcb3ce77f26a3c7932`.
+
+- **Archive:** `powerforge/talos-archive.js` verifies a downloaded `powerforge-bell-inquest-v1` receipt through the existing `verifyBellInquestReceipt`/`buildBellInquest` path. It bounds files to 16 KB, rejects malformed/unknown/differing-prefix/tampered receipts, requires baseline/with/without inputs to agree, and compares the full canonical receipt. `talos-archive-ui.js` renders fresh canonical citations, replay inputs, post-Guard results and the +12 grant versus post-strike shield/health. It clears the previous result on every upload and never touches localStorage, case state, conclusions or battle state.
+- **Framing:** an original Talos/bronze-guardian sentence, with Apollonius *Argonautica* 4.1638+ cited as inspiration and no ancient text reproduced. W3C PROV-DM informs Input/Computation/Output; the NASA PureFlow principle of testing a condition in a model is cited as a design analogy without remote lookup. The archive says only "reproduces this simulation".
+- **Tests:** `tests/powerforge-talos-archive.test.mjs` (6 tests) uses the checked-in canonical fixture, rejects malformed/unknown/oversized/differing/tampered receipts, checks read-only source boundaries and UI wiring. `tests/talos-archive.browser.cjs` uploads the fixture in a fresh context, checks citations/outcomes, leaves sentinel saves untouched, rejects tampered and differing-prefix files, and clears the earlier result. Syntax-checked here; run locally with Playwright.
+- **Checks:** `npm test` and `npm run build` run in the worktree; `node --check` on new modules and the browser script; `git diff --check` from the exact base. Cache moved to `powerforge-talos-archive-v1` with both new modules in the offline allowlist.
+- **Commit:** recorded in the final report. No push, deploy, publish, PR, external lookup or new dependency.
+- **Kiro estimate (assistant judgment, not metered):** one bounded archive implementation/test/documentation loop. Exact credit use is not exposed and is not claimed.
+
 ## Cross-examine evidence · December 2, 2026
 
 Amazon Ergo added a small read-only investigation tool to The Thirteenth Bell case log.
