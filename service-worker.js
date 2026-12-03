@@ -1,5 +1,5 @@
 /* PowerForge: public assets only. Personal documents never enter this cache. */
-const CACHE="powerforge-cross-examine-v1",PREFIX="powerforge-";
+const CACHE="powerforge-reconstruct-bell-v1",PREFIX="powerforge-";
 const FILES=[
   "ATTRIBUTION.md",
   "MEDIA_REVIEW.json",

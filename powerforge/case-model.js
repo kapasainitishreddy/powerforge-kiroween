@@ -124,3 +124,43 @@ export function crossExamine(log,firstId,secondId){
  const relationship=RELATIONSHIPS[pairKey(first.id,second.id)]||'No authored relationship for this pair. Compare the times and sources; a shared hour is not proof.';
  return {ok:true,first:{...a},second:{...b},relationship,authored:!!RELATIONSHIPS[pairKey(first.id,second.id)]};
 }
+/** Optional three-question reconstruction workbench. Read-only: answers test
+ * what the reports support, never objective truth or who is guilty. Locked
+ * states expose only the required IDs, never witness names or claims. */
+export const RECONSTRUCTIONS=[
+ {
+  id:'cut-before-stair',first:'EV-03',second:'EV-04',answer:'first',
+  question:'Which statement describes the earlier event?',
+  explanation:'EV-03 reports the rope cut before noon; EV-04 places Orsa on the south stair at the thirteenth stroke, after twelve. The reports support that order; they do not identify who cut the rope.'
+ },
+ {
+  id:'key-before-stroke',first:'EV-07',second:'EV-02',answer:'first',
+  question:'Which statement describes the earlier event?',
+  explanation:'EV-07 records Pell signing out the key at eleven; EV-02 places the thirteenth stroke after twelve. The key came first in the record, not proof of who rang the bell.'
+ },
+ {
+  id:'same-hour-order',first:'EV-01',second:'EV-07',answer:'undetermined',
+  question:'Which statement describes the earlier event?',
+  explanation:'Both statements are recorded at eleven. The log gives no finer order, so assuming one would go beyond the reports.'
+ }
+];
+
+export function reconstructionState(log){
+ const safe=loadLog(log);
+ return RECONSTRUCTIONS.map(r=>{
+  const missing=[r.first,r.second].filter(id=>!safe.found.includes(id));
+  if(missing.length)return {id:r.id,unlocked:false,missing,message:missing.length===2?`Locked: discover ${r.first} and ${r.second} in the case log.`:`Locked: ${missing[0]} has not been discovered yet.`};
+  const first=EVIDENCE.find(e=>e.id===r.first),second=EVIDENCE.find(e=>e.id===r.second);
+  return {id:r.id,unlocked:true,first:{...first},second:{...second},question:r.question};
+ });
+}
+
+export function checkReconstruction(log,id,choice){
+ const state=reconstructionState(log).find(item=>item.id===id);
+ if(!state)return {ok:false,error:'Unknown reconstruction.'};
+ if(!state.unlocked)return {ok:false,unlocked:false,error:state.message};
+ if(!['first','second','undetermined'].includes(choice))return {ok:false,error:'Choose an answer first.'};
+ const rule=RECONSTRUCTIONS.find(item=>item.id===id);
+ const correct=choice===rule.answer;
+ return {ok:true,unlocked:true,correct,answer:rule.answer,message:(correct?'Supported: ':'Not supported: ')+rule.explanation};
+}

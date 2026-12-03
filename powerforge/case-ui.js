@@ -1,4 +1,4 @@
-import {EVIDENCE,QUERIES,emptyLog,loadLog,recordQueryResult,accuse,suggestQuestion,sceneUnlocked,secondSceneUnlocked,timeline,citeEvidence,crossExamine,serializeCaseBackup,parseCaseBackup,CASE_BACKUP_MAX} from './case-model.js';
+import {EVIDENCE,QUERIES,emptyLog,loadLog,recordQueryResult,accuse,suggestQuestion,sceneUnlocked,secondSceneUnlocked,timeline,citeEvidence,crossExamine,serializeCaseBackup,parseCaseBackup,CASE_BACKUP_MAX,reconstructionState,checkReconstruction} from './case-model.js';
 import {caseConclusion,CASE_EFFECT_KEY} from './case-effect.js';
 import {caseReport,CASE_REPORT_FILENAME} from './case-report.js';
 import {escapeHtml,download} from '../shared/common.js';const $=id=>document.getElementById(id),KEY='kiroween.powerforge.case.v1';
@@ -56,6 +56,14 @@ function renderCross(){
  const card=(label,e)=>`<article class="cross-card"><h4>${label} · ${e.id}</h4><p><strong>${escapeHtml(e.witness)}</strong> · ${escapeHtml(e.place)} · ${e.hour}:00</p><blockquote>“${escapeHtml(e.claim)}”</blockquote><p>${e.signed?'Signed':'Unsigned'} statement</p></article>`;
  $('crossResult').innerHTML=`<div class="cross-grid">${card('First',result.first)}${card('Second',result.second)}</div><p class="cross-relationship">${escapeHtml(result.relationship)}</p>`;
 }
+function renderReconstructions(){
+ const states=reconstructionState(log);
+ $('reconstructList').innerHTML=states.map((s,index)=>{
+  if(!s.unlocked)return `<article class="recon-card locked"><h4>Reconstruction ${index+1}</h4><p>${escapeHtml(s.message)}</p></article>`;
+  const row=(label,e)=>`<p><strong>${label}: ${escapeHtml(e.witness)} (${e.id})</strong> · ${e.hour}:00 · ${e.signed?'signed':'unsigned'}<br>“${escapeHtml(e.claim)}”</p>`;
+  return `<article class="recon-card"><h4>Reconstruction ${index+1}</h4>${row('First',s.first)}${row('Second',s.second)}<fieldset><legend>${escapeHtml(s.question)}</legend><label><input type="radio" name="recon-${s.id}" value="first"> ${s.first.id} was earlier</label><label><input type="radio" name="recon-${s.id}" value="second"> ${s.second.id} was earlier</label><label><input type="radio" name="recon-${s.id}" value="undetermined"> The order cannot be established</label></fieldset><button class="btn secondary" type="button" data-recon="${s.id}">Check answer</button><p class="form-feedback" id="recon-status-${s.id}" role="status" aria-live="polite"></p></article>`;
+ }).join('');
+}
 function renderLog(){
  const stage1done=sceneUnlocked(log),stage2done=secondSceneUnlocked(log);
  $('crossResult').replaceChildren();$('crossStatus').textContent='';
@@ -78,6 +86,7 @@ function renderLog(){
  if(effect)$('caseConclusionText').textContent=effect.conclusion+' '+effect.evidenceIds.join(', ')+' · '+effect.mechanic;
  renderTimeline();
  renderCrossOptions();
+ renderReconstructions();
 }
 for(const [k,q] of Object.entries(QUERIES)){const o=document.createElement('option');o.value=k;o.textContent=q.label;$('caseQuery').append(o);}
 $('caseQuery').onchange=fillValues;fillValues();renderLog();
@@ -158,3 +167,12 @@ $('caseImport').addEventListener('change',async event=>{
  }
 });
 $('crossCompare').onclick=renderCross;
+$('reconstructList').addEventListener('click',event=>{
+ const button=event.target.closest('button[data-recon]');
+ if(!button)return;
+ const id=button.dataset.recon;
+ const choice=document.querySelector(`input[name="recon-${id}"]:checked`)?.value;
+ const result=checkReconstruction(log,id,choice);
+ const status=$(`recon-status-${id}`);
+ if(status)status.textContent=result.ok?result.message:result.error;
+});
