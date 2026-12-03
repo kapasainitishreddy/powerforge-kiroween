@@ -104,9 +104,10 @@ python tests/forge-lab-browser.py
 # BASE_URL=http://127.0.0.1:8080 node tests/powerforge-acceptance.browser.cjs
 # BASE_URL=http://127.0.0.1:8080 node tests/bell-inquest.browser.cjs
 # BASE_URL=http://127.0.0.1:8080 node tests/case-cite.browser.cjs
+# BASE_URL=http://127.0.0.1:8080 node tests/case-backup.browser.cjs
 ```
 
-`npm test` runs the full cross-product Node suite. The focused `node --test` commands cover the SQLite/WebAssembly experiment matrix, the Twine-story/combat/storyboard integration seams, Chronicle Studio, the case-evidence effect, the bounded balance challenge, the expedition comic and the Bell Inquest pair. `tests/powerforge-acceptance.browser.cjs` covers the first three workflows at phone and desktop widths; `tests/bell-inquest.browser.cjs` covers the normal case-to-combat paired comparison and receipt. `tests/case-cite.browser.cjs` covers 390px logged-row citing, duplicate/full rejection and the conclusion handoff to Forge Tales. All three start the local server when `BASE_URL` is absent and write screenshots plus a JSON log to `FORGE_ARTIFACTS` or a temp directory. The Python script requires Playwright with Chromium and Firefox installed and runs the Forge Lab browser acceptance suite against a local server, writing screenshots to `/tmp`.
+`npm test` runs the full cross-product Node suite. The focused `node --test` commands cover the SQLite/WebAssembly experiment matrix, the Twine-story/combat/storyboard integration seams, Chronicle Studio, the case-evidence effect, the bounded balance challenge, the expedition comic and the Bell Inquest pair. `tests/powerforge-acceptance.browser.cjs` covers the first three workflows at phone and desktop widths; `tests/bell-inquest.browser.cjs` covers the normal case-to-combat paired comparison and receipt. `tests/case-cite.browser.cjs` covers 390px logged-row citing, duplicate/full rejection and the conclusion handoff to Forge Tales. `tests/case-backup.browser.cjs` transfers the actual downloaded backup between two isolated browser contexts, verifies restored progress and round-trip export, checks invalid files leave persisted progress alone, and exercises cancel/accept replacement confirmation. All three start the local server when `BASE_URL` is absent and write screenshots plus a JSON log to `FORGE_ARTIFACTS` or a temp directory. The Python script requires Playwright with Chromium and Firefox installed and runs the Forge Lab browser acceptance suite against a local server, writing screenshots to `/tmp`.
 
 ## Licenses and credits
 
@@ -123,6 +124,8 @@ python tests/forge-lab-browser.py
 A "Suggest a question" button picks the question that should turn up the most facts you have not found yet and says only how many to expect, never which facts.
 
 Each discovered log row also has a native **Cite** button. It fills the first empty ID field of the active accusation stage, announces success, duplicate or full states, and never submits. Only IDs already in the validated log can be cited; manual fields and existing validation remain unchanged.
+
+**Export case log** downloads a versioned, capped JSON backup of the log only. **Import case log** validates the format, evidence IDs and conclusion prerequisites before replacing anything; malformed, unknown or impossible solved claims are rejected with the live case left untouched. If progress exists, replacement requires confirmation. Import never sets the Forge Tales conclusion; use the existing explicit conclusion action after a valid restore.
 
 ### Prior art consulted for the case approach
 

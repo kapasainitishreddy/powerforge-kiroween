@@ -59,8 +59,23 @@ These notes cover the three features added on `feature/chronicle-studio` after t
 ### Focused tests
 `tests/powerforge-expedition-comic.test.mjs` (6 tests) uses the checked-in full fixture, independently checks a turn state with `createBattle`/`act`, verifies rest choices, rejects tampered replays, checks all three encounters and jump anchors, and verifies offline attribution/art.
 
-## 4. Bell Inquest paired testimony
+## 5. Portable case log backup and restore
 
+### Reproducible walkthrough
+1. In `powerforge/case.html`, discover facts through the real SQLite questions, then use **Export case log**. The download is a versioned `powerforge-case-backup-v1` JSON file capped at 4 KB and contains only the log.
+2. In another browser profile, open the case page and choose **Import case log**. The file is validated before storage or UI changes. If progress already exists, confirm replacement or cancel.
+3. A valid restore rebuilds discovered facts, question count, stage status and the conclusion card. It does not set the Forge Tales effect; use **Use this conclusion in Forge Tales** explicitly.
+4. An invalid file (bad JSON, unknown evidence, impossible solved claim, oversized) is rejected and leaves the current log untouched.
+
+### Actual design decisions
+- `createCaseBackup` exports the canonical log only; `serializeCaseBackup` caps the JSON at 4 KB. `parseCaseBackup` rejects unknown schemas/fields/evidence/duplicates, invalid question counts and impossible solved/culprit claims rather than dropping entries.
+- Import validates first, then asks for confirmation only when progress exists, then writes storage and renders. Failure changes nothing but the status message.
+- `CASE_EFFECT_KEY` is not referenced by the import handler; Forge Tales is untouched.
+
+### Focused tests
+`tests/powerforge-case-backup.test.mjs` (5 tests) covers round-trips, size cap, malformed/unknown/impossible files, no silent upgrade and UI wiring. `tests/case-backup.browser.cjs` transfers the actual downloaded file between two isolated contexts, verifies restored progress and round-trip export, checks invalid files leave persisted progress alone, and exercises cancel/accept replacement confirmation.
+
+## 4. Bell Inquest paired testimony
 ### Reproducible walkthrough
 1. Complete the real case path above and save the conclusion into Forge Tales.
 2. Take the glass road, keep the validated conclusion enabled, and begin the Mirror Warden fight.
@@ -86,7 +101,7 @@ These notes cover the three features added on `feature/chronicle-studio` after t
 
 ## Verification log
 
-- `npm test`: 197 tests, 197 pass, 0 fail (11 suites).
+- `npm test`: 202 tests, 202 pass, 0 fail (11 suites).
 - `npm run build`: `Built PowerForge into public/`.
 - `node --check` on every new/modified module, including the exporter and browser script: pass.
 - Local HTTP cache check: 75 files, 0 failures; studio page 200.

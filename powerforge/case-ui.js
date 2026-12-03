@@ -1,7 +1,6 @@
-import {EVIDENCE,QUERIES,emptyLog,loadLog,recordQueryResult,accuse,suggestQuestion,sceneUnlocked,secondSceneUnlocked,timeline,citeEvidence} from './case-model.js';
+import {EVIDENCE,QUERIES,emptyLog,loadLog,recordQueryResult,accuse,suggestQuestion,sceneUnlocked,secondSceneUnlocked,timeline,citeEvidence,serializeCaseBackup,parseCaseBackup,CASE_BACKUP_MAX} from './case-model.js';
 import {caseConclusion,CASE_EFFECT_KEY} from './case-effect.js';
-import {escapeHtml} from '../shared/common.js';
-const $=id=>document.getElementById(id),KEY='kiroween.powerforge.case.v1';
+import {escapeHtml,download} from '../shared/common.js';const $=id=>document.getElementById(id),KEY='kiroween.powerforge.case.v1';
 let log=(()=>{try{return loadLog(localStorage.getItem(KEY));}catch{return emptyLog();}})(),worker=null;
 const options={place:[...new Set(EVIDENCE.map(e=>e.place))],witness:[...new Set(EVIDENCE.map(e=>e.witness))],hour:[...new Set(EVIDENCE.map(e=>e.hour))].sort((a,b)=>a-b)};
 function save(){try{localStorage.setItem(KEY,JSON.stringify(log));}catch{$('caseStatus').textContent='Could not save the log in this browser.';}}
@@ -79,3 +78,27 @@ $('caseUseConclusion').onclick=()=>{
  try{localStorage.setItem(CASE_EFFECT_KEY,JSON.stringify(effect));$('caseConclusionStatus').textContent='Conclusion saved. In Forge Tales, the Mirror Warden setup will offer the validated first-Guard ward.';}
  catch{$('caseConclusionStatus').textContent='Could not save the conclusion in this browser.';}
 };
+$('caseExport').onclick=()=>{
+ try{download('powerforge-case-backup.json',serializeCaseBackup(log));$('backupStatus').textContent='Case log exported. It contains only this case log, not the Forge Tales conclusion.';}
+ catch(error){$('backupStatus').textContent='Export failed: '+error.message;}
+};
+$('caseImport').addEventListener('change',async event=>{
+ const file=event.target.files[0];
+ if(!file)return;
+ try{
+  if(file.size>CASE_BACKUP_MAX)throw new Error('Case backup is larger than 4 KB.');
+  const imported=parseCaseBackup(await file.text());
+  const hasProgress=log.found.length>0||log.queries>0||log.solved||log.culprit;
+  if(hasProgress&&!confirm('Replace the current case log in this browser? Export a backup first if you want to keep it.')){
+   $('backupStatus').textContent='Import cancelled. Your current case log is unchanged.';
+   return;
+  }
+  log=imported;save();renderLog();
+  $('caseResults').replaceChildren();$('caseShow').hidden=true;$('accuseStatus').textContent='';$('culpritStatus').textContent='';
+  $('backupStatus').textContent=`Case log restored: ${log.found.length} fact(s), ${log.queries} question(s).`;
+ }catch(error){
+  $('backupStatus').textContent='Import rejected: '+error.message+' Your current case log is unchanged.';
+ }finally{
+  event.target.value='';
+ }
+});

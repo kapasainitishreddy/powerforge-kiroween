@@ -61,3 +61,46 @@ export function citeEvidence(log,id,slots){
  const next=[...values];next[index]=evidenceId;
  return {ok:true,slots:next,index,message:evidenceId+' cited in slot '+(index+1)+'.'};
 }
+/** Portable case-log backup. The backup contains only the log, never the
+ * Forge Tales effect. Imports are strict: malformed entries, unknown evidence,
+ * bad versions and impossible solved/culprit claims are rejected rather than
+ * silently dropped or repaired. */
+export const CASE_BACKUP_SCHEMA='powerforge-case-backup-v1';
+export const CASE_BACKUP_MAX=4096;
+const backupKeys=['log','schema','version'];
+const logKeys=['culprit','found','queries','schema','solved'];
+const sameKeys=(value,keys)=>value&&typeof value==='object'&&!Array.isArray(value)&&Object.keys(value).sort().join(',')===[...keys].sort().join(',');
+
+export function createCaseBackup(log){
+ const safe=loadLog(log);
+ const candidate={schema:CASE_BACKUP_SCHEMA,version:1,log:{schema:CASE_VERSION,found:[...safe.found],queries:safe.queries,solved:safe.solved,culprit:safe.culprit}};
+ // Validate the canonical form too, so an export can never encode a bad claim.
+ parseCaseBackup(JSON.stringify(candidate));
+ return candidate;
+}
+export function serializeCaseBackup(log){
+ const text=JSON.stringify(createCaseBackup(log),null,2);
+ if(text.length>CASE_BACKUP_MAX)throw new Error('Case backup is unexpectedly large.');
+ return text;
+}
+export function parseCaseBackup(text){
+ if(typeof text!=='string'||!text.length||text.length>CASE_BACKUP_MAX)throw new Error('Case backup is empty or larger than 4 KB.');
+ let data;
+ try{data=JSON.parse(text);}catch{throw new Error('Case backup is not valid JSON.');}
+ if(!sameKeys(data,backupKeys)||data.schema!==CASE_BACKUP_SCHEMA||data.version!==1)throw new Error('Unknown or unsupported case backup format.');
+ const raw=data.log;
+ if(!sameKeys(raw,logKeys)||raw.schema!==CASE_VERSION)throw new Error('Unknown or unsupported case log version.');
+ if(!Array.isArray(raw.found))throw new Error('Case backup evidence must be a list.');
+ const seen=new Set();
+ for(const id of raw.found){
+  if(typeof id!=='string'||!ID_PATTERN.test(id)||!EVIDENCE.some(e=>e.id===id))throw new Error('Case backup contains an unknown evidence ID.');
+  if(seen.has(id))throw new Error('Case backup contains duplicate evidence IDs.');
+  seen.add(id);
+ }
+ if(!Number.isInteger(raw.queries)||raw.queries<0||raw.queries>1000)throw new Error('Case backup question count is invalid.');
+ if(typeof raw.solved!=='boolean'||typeof raw.culprit!=='boolean')throw new Error('Case backup conclusion flags must be true or false.');
+ const found=[...raw.found].sort();
+ if(raw.solved&&!Object.values(CLUES).every(id=>found.includes(id)))throw new Error('Case backup claims the case is solved without the required evidence.');
+ if(raw.culprit&&(!raw.solved||!SECOND_CLUES.every(id=>found.includes(id))))throw new Error('Case backup claims the second conclusion without its prerequisites.');
+ return {schema:CASE_VERSION,found,queries:raw.queries,solved:raw.solved,culprit:raw.culprit};
+}
