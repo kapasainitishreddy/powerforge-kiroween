@@ -62,16 +62,17 @@ function waitForServer(url,child){
     const status=()=>page.locator('#talosStatus').innerText();
     const labStatus=()=>page.locator('#talosWorkbenchStatus').innerText();
     const resultText=()=>page.locator('#talosWorkbenchResult').innerText();
-    // Normal startup first: warm BOTH the landing page and Tales itself so
-    // their one-time save initialization is in the baseline before the sample.
-    await page.goto(base+'/powerforge/');
-    await page.waitForLoadState('networkidle');
+    // Normal startup first: warm Tales so its one-time blank-tale save is
+    // written, then warm the landing page; only then take the baseline.
     await page.goto(base+'/powerforge/tales.html');
     await page.waitForLoadState('networkidle');
     await page.waitForFunction(()=>localStorage.getItem('kiroween.powerforge.tale.v1')!==null);
+    await page.goto(base+'/powerforge/');
+    await page.waitForLoadState('networkidle');
     await page.evaluate(()=>localStorage.setItem('talos.workbench.canary',JSON.stringify({sentinel:'canary'})));
     const initial=await snapshot();
-    // Built-in sample through the real deep link.
+    // Built-in sample through the real deep link, navigated from home so the
+    // initial #talosSample loader runs on a fresh document.
     await page.goto(base+'/powerforge/tales.html#talosSample');
     await page.waitForFunction(()=>document.querySelector('#talosStatus').textContent==='Sample receipt reproduces this simulation.');
     assert.deepEqual(await snapshot(),initial,'the direct sample changes no save');
