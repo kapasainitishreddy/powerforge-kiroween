@@ -60,6 +60,10 @@ test('the case page exposes accessible export/import controls and a live status'
  const js=readFileSync(new URL('../powerforge/case-ui.js',import.meta.url),'utf8');
  for(const token of ['serializeCaseBackup(','parseCaseBackup(','CASE_BACKUP_MAX','confirm('])assert.ok(js.includes(token),token);
  const importHandler=js.slice(js.indexOf("$('caseImport')"));
- assert.ok(importHandler.includes('log=imported;save();renderLog();'));
+ assert.ok(importHandler.includes('log=imported;save();renderLog();')===false,'import persists before assigning the in-memory log');
+ assert.ok(importHandler.includes('if(!storeLog(imported))'));
+ assert.ok(importHandler.indexOf('storeLog(imported)')<importHandler.indexOf('log=imported'));
+ assert.ok(js.includes('function storeLog(value)'));
+ assert.ok(js.includes('localStorage.getItem(KEY)===text'));
  assert.ok(!importHandler.includes('CASE_EFFECT_KEY'),'import never sets the Forge Tales effect');
 });

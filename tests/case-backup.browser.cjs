@@ -139,6 +139,32 @@ async function solveBoth(page){
     assert.equal(await pageB.locator('#caseConclusionCard').isVisible(),false);
     assert.ok(sourceLog,'source context exported a real log');
     await contextB.close();
+
+    // Durable failure regression: reject only the case-log write, then import
+    // the completed case over a one-question case. UI and storage must stay put.
+    const contextC=await browser.newContext({viewport:{width:390,height:960},acceptDownloads:true});
+    const pageC=await contextC.newPage();
+    await pageC.goto(base+'/powerforge/case.html');
+    await pageC.waitForFunction(()=>document.querySelector('#caseAsk').disabled===false);
+    await pageC.click('#caseSuggest');
+    await pageC.click('#caseAsk');
+    await pageC.waitForFunction(()=>document.querySelector('#logSummary').textContent.includes('in 1 questions'));
+    const beforeFailed=await pageC.evaluate(()=>localStorage.getItem('kiroween.powerforge.case.v1'));
+    assert.ok(beforeFailed&&JSON.parse(beforeFailed).found.length===4);
+    await pageC.evaluate(key=>{
+     window.__origSetItem=Storage.prototype.setItem;
+     Storage.prototype.setItem=function(k,v){if(k===key)throw new DOMException('QuotaExceededError','QuotaExceededError');return window.__origSetItem.call(this,k,v);};
+    },'kiroween.powerforge.case.v1');
+    await pageC.setInputFiles('#caseImport',transfer);
+    await pageC.waitForFunction(()=>document.querySelector('#backupStatus').textContent.includes('Import failed'));
+    assert.equal(await pageC.evaluate(()=>localStorage.getItem('kiroween.powerforge.case.v1')),beforeFailed,'failed import leaves the saved case intact');
+    assert.match(await pageC.locator('#logSummary').innerText(),/4 of 7 facts found in 1 questions/,'failed import leaves the current UI intact');
+    assert.equal(await pageC.evaluate(()=>localStorage.getItem('kiroween.powerforge.caseEffect.v1')),null,'failed import never sets the Forge Tales effect');
+    await pageC.evaluate(()=>{Storage.prototype.setItem=window.__origSetItem;delete window.__origSetItem;});
+    await pageC.reload();
+    await pageC.waitForFunction(()=>document.querySelector('#caseAsk').disabled===false);
+    assert.match(await pageC.locator('#logSummary').innerText(),/4 of 7 facts found in 1 questions/,'reload keeps the prior case');
+    await contextC.close();
    }finally{
     await browser.close();
    }

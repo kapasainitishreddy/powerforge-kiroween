@@ -3,7 +3,19 @@ import {caseConclusion,CASE_EFFECT_KEY} from './case-effect.js';
 import {escapeHtml,download} from '../shared/common.js';const $=id=>document.getElementById(id),KEY='kiroween.powerforge.case.v1';
 let log=(()=>{try{return loadLog(localStorage.getItem(KEY));}catch{return emptyLog();}})(),worker=null;
 const options={place:[...new Set(EVIDENCE.map(e=>e.place))],witness:[...new Set(EVIDENCE.map(e=>e.witness))],hour:[...new Set(EVIDENCE.map(e=>e.hour))].sort((a,b)=>a-b)};
-function save(){try{localStorage.setItem(KEY,JSON.stringify(log));}catch{$('caseStatus').textContent='Could not save the log in this browser.';}}
+function storeLog(value){
+ const text=JSON.stringify(value);
+ let previous=null;
+ try{previous=localStorage.getItem(KEY);}catch{return false;}
+ try{
+  localStorage.setItem(KEY,text);
+  if(localStorage.getItem(KEY)===text)return true;
+ }catch{}
+ // Best-effort rollback so a failed import cannot replace the saved case.
+ try{if(previous===null)localStorage.removeItem(KEY);else localStorage.setItem(KEY,previous);}catch{}
+ return false;
+}
+function save(){if(!storeLog(log))$('caseStatus').textContent='Could not save the log in this browser.';}
 function fillValues(){const q=QUERIES[$('caseQuery').value];$('caseParamLabel').textContent=q.param==='hour'?'Hour':q.param==='place'?'Place':'Witness';$('caseValue').replaceChildren(...options[q.param].map(v=>{const o=document.createElement('option');o.value=v;o.textContent=q.param==='hour'?v+':00':v;return o;}));}
 function updateAccusationFeedback(){
  const val1=$('acc1').value.trim().toUpperCase(),val2=$('acc2').value.trim().toUpperCase(),val3=$('acc3').value.trim().toUpperCase();
@@ -93,7 +105,11 @@ $('caseImport').addEventListener('change',async event=>{
    $('backupStatus').textContent='Import cancelled. Your current case log is unchanged.';
    return;
   }
-  log=imported;save();renderLog();
+  if(!storeLog(imported)){
+   $('backupStatus').textContent='Import failed: this browser could not save the restored case. Your current case log is unchanged.';
+   return;
+  }
+  log=imported;renderLog();
   $('caseResults').replaceChildren();$('caseShow').hidden=true;$('accuseStatus').textContent='';$('culpritStatus').textContent='';
   $('backupStatus').textContent=`Case log restored: ${log.found.length} fact(s), ${log.queries} question(s).`;
  }catch(error){
