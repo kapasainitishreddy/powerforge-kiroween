@@ -1,5 +1,17 @@
 # How PowerForge used Kiro
 
+## Portable case log backup · December 2, 2026
+
+Amazon Ergo added a small, versioned case-log backup so a player can move progress to another browser without moving the Forge Tales conclusion.
+
+- **Format:** `powerforge-case-backup-v1`, capped at 4 KB, containing only the canonical log (found IDs, question count, solved/culprit flags). It never contains `CASE_EFFECT_KEY` or the validated effect.
+- **Strict validation:** `parseCaseBackup` rejects malformed JSON, unknown schemas/fields/evidence, duplicate IDs, invalid question counts and impossible solved/culprit claims. It does not silently drop entries. Valid discovered-but-not-accused logs stay un-upgraded.
+- **Safe replacement:** import validates before storage or UI changes, leaves the live case untouched on failure, and asks for confirmation before replacing existing progress. The import handler never sets `CASE_EFFECT_KEY` or mutates Forge Tales; the existing explicit conclusion action remains available after a valid restore.
+- **UI:** `case.html` adds native Export/Import controls and an `aria-live` status. `tests/powerforge-case-backup.test.mjs` (5 tests) covers round-trips, size cap, malformed/unknown/impossible files, no silent upgrade and UI wiring. `tests/case-backup.browser.cjs` transfers the actual downloaded file between two isolated contexts, verifies restored progress and round-trip export, checks invalid files leave persisted progress alone, and exercises cancel/accept replacement confirmation.
+- **Checks:** `npm test` 202 passing (11 suites); `npm run build` passes; `node --check` on changed modules and browser script passes; `git diff --check 309c029..HEAD` passes. Cache moved to `powerforge-case-backup-v1`.
+- **Commit:** [ea8243e](https://github.com/kapasainitishreddy/powerforge-kiroween/commit/ea8243e0cd648213f1bfda69a5c15d645d12c963). No push, deploy, publish or PR.
+- **Kiro estimate (assistant judgment, not metered):** one focused backup/restore implementation, test and documentation loop. Exact credit use is not exposed and is not claimed.
+
 ## Case evidence citation · December 2, 2026
 
 Amazon Ergo added a native, keyboard-operable way to cite discovered facts without retyping IDs, while keeping manual fields, validation and the existing SQLite path.
