@@ -1,4 +1,4 @@
-import {EVIDENCE,QUERIES,emptyLog,loadLog,recordQueryResult,accuse,suggestQuestion,sceneUnlocked,secondSceneUnlocked,timeline} from './case-model.js';
+import {EVIDENCE,QUERIES,emptyLog,loadLog,recordQueryResult,accuse,suggestQuestion,sceneUnlocked,secondSceneUnlocked,timeline,citeEvidence} from './case-model.js';
 import {caseConclusion,CASE_EFFECT_KEY} from './case-effect.js';
 import {escapeHtml} from '../shared/common.js';
 const $=id=>document.getElementById(id),KEY='kiroween.powerforge.case.v1';
@@ -21,13 +21,30 @@ function renderTimeline(){
  hours.forEach((h,i)=>{const x=80+i*260,ids=(data.find(d=>d.hour===h)||{ids:[]}).ids;svg.append(mk('text',{x:x+80,y:222,'text-anchor':'middle',fill:'#c8d3d8','font-size':13},h+':00'));
   ids.forEach((id,j)=>{const y=170-j*26;svg.append(mk('rect',{x,y,width:160,height:22,rx:4,fill:'#2a4a52',stroke:'#adcfc2'}));svg.append(mk('text',{x:x+80,y:y+15,'text-anchor':'middle',fill:'#f6f1ed','font-size':12},id));});});
 }
+function citeRow(id){
+ const stage=sceneUnlocked(log)?2:1;
+ const fields=stage===2?['cul1','cul2','cul3']:['acc1','acc2','acc3'];
+ const result=citeEvidence(log,id,fields.map(field=>$(field).value));
+ if(result.ok){$(fields[result.index]).value=result.slots[result.index];if(stage===2)updateCulpritFeedback();else updateAccusationFeedback();}
+ $('citeStatus').textContent=result.message;
+}
 function renderLog(){
  const stage1done=sceneUnlocked(log),stage2done=secondSceneUnlocked(log);
  $('logSummary').textContent=log.found.length+' of '+EVIDENCE.length+' facts found in '+log.queries+' questions.'+(log.solved?' Case solved.':'');
- $('logList').replaceChildren(...log.found.map(id=>{const e=EVIDENCE.find(x=>x.id===id),li=document.createElement('li');li.setAttribute('aria-label',`Evidence ${id}: ${e.witness} at ${e.place}, ${e.hour}:00`);li.textContent=id+' · '+e.witness+' at '+e.place+', '+e.hour+':00: '+e.claim+(e.signed?'':' (unsigned)');return li;}));
+ $('logList').replaceChildren(...log.found.map(id=>{
+  const e=EVIDENCE.find(x=>x.id===id),li=document.createElement('li'),text=document.createElement('span'),button=document.createElement('button');
+  li.className='cite-row';
+  li.setAttribute('aria-label',`Evidence ${id}: ${e.witness} at ${e.place}, ${e.hour}:00`);
+  text.textContent=id+' · '+e.witness+' at '+e.place+', '+e.hour+':00: '+e.claim+(e.signed?'':' (unsigned)');
+  button.type='button';button.className='btn ghost cite-btn';button.dataset.cite=id;button.textContent='Cite';
+  button.setAttribute('aria-label',`Cite ${id} in stage ${stage1done?2:1}`);
+  button.addEventListener('click',()=>citeRow(id));
+  li.append(text,button);return li;
+ }));
  const stageOne=$('stageOneStatus');stageOne.textContent=stage1done?'✓ Stage 1 solved. See your discovery below.':'Stage 1: Find three facts that solve the case.';stageOne.className='stage-status '+(stage1done?'complete':'pending');
  const stageTwo=$('stageTwoStatus');stageTwo.textContent=stage2done?'✓ Stage 2 solved. The case is complete.':'Cite three discovered facts that point at one person, then name them.';stageTwo.className='stage-status '+(stage2done?'complete':'pending');
  $('caseScene').hidden=!stage1done;$('stage2').hidden=!stage1done;$('caseScene2').hidden=!stage2done;
+ $('citeStatus').textContent='';
  const effect=caseConclusion(log);$('caseConclusionCard').hidden=!effect;
  if(effect)$('caseConclusionText').textContent=effect.conclusion+' '+effect.evidenceIds.join(', ')+' · '+effect.mechanic;
  renderTimeline();

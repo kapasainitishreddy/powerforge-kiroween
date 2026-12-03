@@ -5,7 +5,7 @@ These notes cover the three features added on `feature/chronicle-studio` after t
 ## 1. The Thirteenth Bell conclusion changes a Forge Tales fight
 
 ### Reproducible walkthrough
-1. Open `powerforge/case.html`. Use **Suggest a question** and **Ask** three times; the fixed parameterized queries discover all seven facts. (The suggestion order is deterministic; you can also ask the queries directly.)
+1. Open `powerforge/case.html`. Use **Suggest a question** and **Ask** three times; the fixed parameterized queries discover all seven facts. (The suggestion order is deterministic; you can also ask the queries directly.) Each discovered row has a native **Cite** button that fills the first empty field of the active stage without submitting.
 2. Present `EV-03`, `EV-04`, `EV-05` to solve the rope question.
 3. In stage 2, cite `EV-05`, `EV-06`, `EV-07` to name Warden Pell.
 4. In **Carry the conclusion into Forge Tales**, choose **Use this conclusion in Forge Tales**.
@@ -86,10 +86,11 @@ These notes cover the three features added on `feature/chronicle-studio` after t
 
 ## Verification log
 
-- `npm test`: 194 tests, 194 pass, 0 fail (11 suites).
+- `npm test`: 197 tests, 197 pass, 0 fail (11 suites).
 - `npm run build`: `Built PowerForge into public/`.
 - `node --check` on every new/modified module, including the exporter and browser script: pass.
 - Local HTTP cache check: 75 files, 0 failures; studio page 200.
 - `git diff --check`: run before commit; no whitespace errors.
 - Browser acceptance script: `tests/powerforge-acceptance.browser.cjs`, syntax-checked. A real Chromium launch was attempted with the sandbox's Playwright and Chrome for Testing binary. The browser process crashed in this sandbox (`chrome_crashpad_handler`/SIGTRAP), so **no real-browser pass is claimed here**. The script is the runnable local acceptance for Codex; it starts the repo server when `BASE_URL` is absent, supports `PLAYWRIGHT_MODULE`, `BROWSERS`, per-browser executable overrides and `FORGE_ARTIFACTS`, and checks all three workflows at 390 and 1280 widths.
 - Bell Inquest acceptance: `tests/bell-inquest.browser.cjs`, syntax-checked, for the normal case-to-combat paired comparison and receipt.
+- Case cite acceptance: `tests/case-cite.browser.cjs`, syntax-checked, for 390px logged-row citing, duplicate/full rejection and the conclusion handoff.

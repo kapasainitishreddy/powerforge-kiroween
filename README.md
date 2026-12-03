@@ -103,9 +103,10 @@ python tests/forge-lab-browser.py
 # New local Playwright acceptance (requires Playwright + a browser):
 # BASE_URL=http://127.0.0.1:8080 node tests/powerforge-acceptance.browser.cjs
 # BASE_URL=http://127.0.0.1:8080 node tests/bell-inquest.browser.cjs
+# BASE_URL=http://127.0.0.1:8080 node tests/case-cite.browser.cjs
 ```
 
-`npm test` runs the full cross-product Node suite. The focused `node --test` commands cover the SQLite/WebAssembly experiment matrix, the Twine-story/combat/storyboard integration seams, Chronicle Studio, the case-evidence effect, the bounded balance challenge, the expedition comic and the Bell Inquest pair. `tests/powerforge-acceptance.browser.cjs` covers the first three workflows at phone and desktop widths; `tests/bell-inquest.browser.cjs` covers the normal case-to-combat paired comparison and receipt. Both start the local server when `BASE_URL` is absent and write screenshots plus a JSON log to `FORGE_ARTIFACTS` or a temp directory. The Python script requires Playwright with Chromium and Firefox installed and runs the Forge Lab browser acceptance suite against a local server, writing screenshots to `/tmp`.
+`npm test` runs the full cross-product Node suite. The focused `node --test` commands cover the SQLite/WebAssembly experiment matrix, the Twine-story/combat/storyboard integration seams, Chronicle Studio, the case-evidence effect, the bounded balance challenge, the expedition comic and the Bell Inquest pair. `tests/powerforge-acceptance.browser.cjs` covers the first three workflows at phone and desktop widths; `tests/bell-inquest.browser.cjs` covers the normal case-to-combat paired comparison and receipt. `tests/case-cite.browser.cjs` covers 390px logged-row citing, duplicate/full rejection and the conclusion handoff to Forge Tales. All three start the local server when `BASE_URL` is absent and write screenshots plus a JSON log to `FORGE_ARTIFACTS` or a temp directory. The Python script requires Playwright with Chromium and Firefox installed and runs the Forge Lab browser acceptance suite against a local server, writing screenshots to `/tmp`.
 
 ## Licenses and credits
 
@@ -120,6 +121,8 @@ python tests/forge-lab-browser.py
 `case.html` is a small evidence case on local SQLite (the vendored sql.js, see `SQLJS-LICENSE.txt`). Seven statements, three fixed question templates with one bound value each, no free-form SQL, and a "Show query" panel with the exact query and parameters. Discovered facts go into a versioned log kept in this browser (`powerforge-case-v2`; saved v1 logs still load) that resumes after a reload. Citing three facts that prove the rope was cut before the thirteenth stroke unlocks one scene. A second chain, three facts that point at one person, unlocks a second scene once the first is solved. A timeline of the facts found so far is drawn from the log. The case text and data are original to this project. It is deliberately small: one case, seven rows, two gated scenes.
 
 A "Suggest a question" button picks the question that should turn up the most facts you have not found yet and says only how many to expect, never which facts.
+
+Each discovered log row also has a native **Cite** button. It fills the first empty ID field of the active accusation stage, announces success, duplicate or full states, and never submits. Only IDs already in the validated log can be cited; manual fields and existing validation remain unchanged.
 
 ### Prior art consulted for the case approach
 

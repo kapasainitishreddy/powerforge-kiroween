@@ -4,3 +4,4 @@
 fieldset{border:none;padding:0;margin:0}.case-file fieldset legend{font-weight:600;display:block;margin-bottom:12px;font-size:0.95em}.case-file fieldset legend{color:#f6f1ed}
 .form-feedback{font-size:0.9em;color:#adcfc2;margin:8px 0;min-height:1.4em}
 
+.cite-row{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;margin:10px 0}.cite-row>span{flex:1;min-width:0}.cite-btn{flex:none;min-height:44px;padding:8px 14px}@media(max-width:480px){.cite-row{flex-direction:column;align-items:stretch}.cite-btn{align-self:flex-start}}

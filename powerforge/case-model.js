@@ -44,3 +44,20 @@ export function suggestQuestion(log){
  for(const o of options){const gain=missing.filter(o.match).length;if(gain>0&&(!best||gain>best.gain))best={name:o.name,value:o.value,gain};}
  return best&&{name:best.name,label:QUERIES[best.name].label,value:best.value,gain:best.gain};
 }
+/** Cite one discovered fact into the first empty slot of the active stage.
+ * Pure and non-submitting: the caller decides which stage is active, and the
+ * existing accuse() validation still decides whether the set proves anything.
+ * Never mutates the log or slots, never overwrites, never repeats an ID. */
+export function citeEvidence(log,id,slots){
+ const safe=loadLog(log);
+ const valid=validateEvidenceId(id);
+ if(!valid.ok)return {ok:false,reason:'invalid',message:valid.error};
+ const evidenceId=valid.id;
+ if(!safe.found.includes(evidenceId))return {ok:false,reason:'not-found',message:evidenceId+' is not in your validated log.'};
+ const values=[0,1,2].map(i=>String(slots?.[i]??''));
+ if(values.some(value=>value.trim().toUpperCase()===evidenceId))return {ok:false,reason:'duplicate',message:evidenceId+' is already cited in this stage.'};
+ const index=values.findIndex(value=>value.trim()==='');
+ if(index<0)return {ok:false,reason:'full',message:'All three slots are full. Clear a field to cite another fact.'};
+ const next=[...values];next[index]=evidenceId;
+ return {ok:true,slots:next,index,message:evidenceId+' cited in slot '+(index+1)+'.'};
+}
