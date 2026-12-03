@@ -23,6 +23,7 @@ Mary Shelley's Creature raises questions about the responsibility of creation. T
 | Expedition comic | Strict `powerforge-expedition-v1` replay to an offline comic | `expedition-comic.js` | All three Ashbound Road encounters, per-turn health, rest/press choices and jump links; art and source attribution stay in the offline file |
 | Bell Inquest | Paired deterministic replay of the same first Guard with and without the validated case conclusion | `bell-inquest.js` | Side-by-side testimony with the +12 ward grant separated from post-strike shield/health, exact evidence IDs and turn, and a reproducible JSON receipt |
 | Talos Evidence Archive | Read-only independent receipt recomputation | `talos-archive.js`, `tales.html#talosArchive` | A fresh browser rejects altered inputs/outcomes and reproduces the same simulation without touching case, story or battle saves |
+| Citation sensitivity | Read-only three-citation sensitivity check inside the Talos Evidence Archive | `talos-sensitivity.js` | After a receipt verifies, each of EV-05/06/07 is removed in turn; the real case evidence gate rejects every reduced conclusion, so the ward is disabled and the row is the existing without-evidence replay. A hypothetical Strike then Guard prefix is recomputed by the same builder. These are game rule requirements, not real-world causality |
 
 The point of the category argument is that these four seams run in one app and are checked by tests, not that two monster names were mixed.
 
@@ -36,7 +37,7 @@ Open `powerforge/stitch-proof.html` on the local server to run two *real* cross-
 1. On `/powerforge/`, choose **Start with The Thirteenth Bell evidence case**.
 2. Ask the local SQLite case file three suggested questions, cite the discovered facts and verify both conclusions. Choose **Use this conclusion in Forge Tales**, then **Open Forge Tales evidence journey**.
 3. Choose **Go down the stair**, **Take the glass road**, check the validated evidence option, choose **Begin the fight**, then use **Guard (+energy)** once.
-4. In Bell Inquest, compare the two testimonies and download the receipt. In a fresh browser, open Forge Tales and use **Talos Evidence Archive** to recompute it.
+4. In Bell Inquest, compare the two testimonies and download the receipt. In a fresh browser, open Forge Tales and use **Talos Evidence Archive** to recompute it. Then choose **Run the three-citation check** to see why the ward needs all three citations, and download the sensitivity report.
 
 This is the Frankenstein category proof in one route: SQLite witness discovery changes one deterministic Twine-authorized combat rule, then replay/provenance tooling makes the change independently inspectable. The Halloween theme is the thirteenth-bell investigation, crypt fight and bronze-guardian archive; the audience is writers, teachers, designers and playtesters who need an explainable consequence rather than generated narration.
 

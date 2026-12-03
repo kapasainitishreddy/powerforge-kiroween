@@ -1,5 +1,5 @@
 /* PowerForge: public assets only. Personal documents never enter this cache. */
-const CACHE="powerforge-submission-polish-v1",PREFIX="powerforge-";
+const CACHE="powerforge-deep-sensitivity-v1",PREFIX="powerforge-";
 const FILES=[
   "ATTRIBUTION.md",
   "MEDIA_REVIEW.json",
@@ -65,6 +65,7 @@ const FILES=[
   "powerforge/tales-ui.js",
   "powerforge/talos-archive-ui.js",
   "powerforge/talos-archive.js",
+  "powerforge/talos-sensitivity.js",
   "powerforge/tales.css",
   "powerforge/tales.html",
   "powerforge/tales.js",

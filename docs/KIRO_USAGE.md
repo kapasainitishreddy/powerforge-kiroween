@@ -1,6 +1,16 @@
 # How PowerForge used Kiro
 # How PowerForge used Kiro
 
+## Talos three-citation sensitivity check · December 2, 2026
+
+Claude Opus 5.5 added a read-only three-citation sensitivity check to the Talos Evidence Archive in a fresh worktree from `bb30af21016fcf074fde4783ad0dbb6397f9fae6`.
+
+- **Check:** `powerforge/talos-sensitivity.js` re-verifies a Bell Inquest receipt, then removes EV-05, EV-06 and EV-07 one at a time and passes each reduced conclusion to the real `validateEvidenceEffect` gate and `buildBellInquest`. Every reduced conclusion is rejected with the gate's exact message, so the ward is disabled and the row is the existing without-evidence replay; no partial ward is invented.
+- **Timing preset:** a hypothetical Strike then Guard prefix is recomputed because the real encounter and builder accept it. Fixture values: recorded Guard-first 11/108 vs 0/107 (shield/health); Strike then Guard 3/88 vs 0/79. Prefixes that end the fight before the Guard are reported unavailable with no numbers.
+- **UI and report:** **Run the three-citation check** is a keyboard and touch button with `aria-expanded`; tables use the existing scrollable region pattern at 390px. **Download sensitivity report** saves `powerforge-talos-sensitivity.json` from the verified receipt only. Labels separate game rule requirements and the required source trail from real-world causality.
+- **Tests:** `tests/powerforge-talos-sensitivity.test.mjs` and `tests/talos-sensitivity.browser.cjs` (syntax-checked here; run locally with Playwright). Acceptance notes in `.kiro/specs/powerforge/talos-sensitivity.md`. Cache moved to `powerforge-deep-sensitivity-v1`.
+- **Model:** Claude Opus 5.5. No push, deploy, PR, message, dependency, new asset or network lookup.
+
 ## Final submission journey polish · December 2, 2026
 
 GPT 5.6 Sol clarified the first complete PowerForge journey in a fresh worktree from `320230709c46691876b3e156b170dc90a12628b9`. No simulation, evidence, storage, replay, worker or gating logic changed.
