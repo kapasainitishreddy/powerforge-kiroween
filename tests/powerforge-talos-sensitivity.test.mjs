@@ -105,7 +105,8 @@ test('the check is read-only and leaves the receipt unchanged',()=>{
  const pure=read('powerforge/talos-sensitivity.js');
  for(const forbidden of ['localStorage','sessionStorage','indexedDB','accuse(','caseConclusion','createBattle','save(','fetch('])assert.ok(!pure.includes(forbidden),'sensitivity module must not use '+forbidden);
  const ui=read('powerforge/talos-archive-ui.js');
- for(const forbidden of ['localStorage','sessionStorage','indexedDB','accuse(','caseConclusion','createBattle','fetch('])assert.ok(!ui.includes(forbidden),'archive UI must not use '+forbidden);
+ for(const forbidden of ['localStorage','sessionStorage','indexedDB','accuse(','caseConclusion','createBattle'])assert.ok(!ui.includes(forbidden),'archive UI must not use '+forbidden);
+ assert.deepEqual(ui.match(/fetch\([^)]*\)/g),['fetch(SAMPLE_URL)'],'the only fetch is the bundled same-origin sample');
 });
 
 test('the report labels rule requirements, source trail and the hypothetical prefix',()=>{
@@ -124,8 +125,8 @@ function fakeDom(){
  const make=(hidden=false)=>{const handlers={},attrs={};return {hidden,textContent:'',value:'',_html:'',handlers,attrs,
   get innerHTML(){return this._html;},set innerHTML(v){this._html=v;if(this===els.get('talosResult')){els.set('talosSensitivityRun',make());els.set('talosSensitivity',make(true));els.delete('talosSensitivityReport');}if(this===els.get('talosSensitivity')&&v.includes('id="talosSensitivityReport"'))els.set('talosSensitivityReport',make());},
   replaceChildren(){this._html='';this.textContent='';},addEventListener(t,f){handlers[t]=f;},setAttribute(k,v){attrs[k]=String(v);},getAttribute(k){return attrs[k];}};};
- for(const id of ['talosFile','talosStatus','talosResult'])els.set(id,make());
- globalThis.document={getElementById:id=>els.get(id)||null,createElement:()=>({click(){downloads.push(this.download);}})};
+ for(const id of ['talosFile','talosStatus','talosResult','talosSampleOpen'])els.set(id,make());
+ globalThis.document={getElementById:id=>els.get(id)||null,createElement:()=>({click(){downloads.push(this.download);}}),addEventListener(){}};
  return {els,downloads};
 }
 
@@ -157,7 +158,7 @@ test('the archive UI reveals the check after verification and resets it on a new
 
 test('docs and cache record the sensitivity check',()=>{
  const sw=read('service-worker.js');
- assert.ok(sw.includes('powerforge-deep-sensitivity-v1'));
+ assert.ok(sw.includes('powerforge-judge-gap-v1'));
  assert.ok(sw.includes('"powerforge/talos-sensitivity.js"'));
  assert.ok(read('docs/KIRO_USAGE.md').includes('three-citation sensitivity'));
  assert.ok(read('README.md').includes('three-citation sensitivity'));

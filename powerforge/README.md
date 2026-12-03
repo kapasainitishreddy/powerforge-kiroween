@@ -39,6 +39,8 @@ Open `powerforge/stitch-proof.html` on the local server to run two *real* cross-
 3. Choose **Go down the stair**, **Take the glass road**, check the validated evidence option, choose **Begin the fight**, then use **Guard (+energy)** once.
 4. In Bell Inquest, compare the two testimonies and download the receipt. In a fresh browser, open Forge Tales and use **Talos Evidence Archive** to recompute it. Then choose **Run the three-citation check** to see why the ward needs all three citations, and download the sensitivity report.
 
+Short on time? Open `powerforge/tales.html#talosSample` (relative to the site base) or choose **Open the verified sample receipt** in the evidence-journey card or the archive. The sample is a copy of the repository's canonical Bell Inquest fixture and goes through the same verification and sensitivity computation as an uploaded file. It saves nothing and does not change case or tale saves; a short computed summary shows the shield and health outcomes without scrolling the tables.
+
 This is the Frankenstein category proof in one route: SQLite witness discovery changes one deterministic Twine-authorized combat rule, then replay/provenance tooling makes the change independently inspectable. The Halloween theme is the thirteenth-bell investigation, crypt fight and bronze-guardian archive; the audience is writers, teachers, designers and playtesters who need an explainable consequence rather than generated narration.
 
 ### Other workflows

@@ -1,6 +1,16 @@
 # How PowerForge used Kiro
 # How PowerForge used Kiro
 
+## Talos verified sample receipt · December 2, 2026
+
+Claude Opus 5.5 closed a first-time-judge gap in a fresh worktree from the deployed `dfcc5648290da1a30f648888edb3dccf4dc6b2f2`.
+
+- **Sample:** **Open the verified sample receipt** in the Talos Evidence Archive and the `tales.html#talosSample` deep link load `powerforge/samples/talos-bell-inquest-sample.json`, a copy of the canonical test fixture. It goes through the same verifier and sensitivity computation as an upload. The evidence-journey card links to it. Uploads, the case path and all saves are unchanged; the archive makes no storage calls.
+- **Phones:** each verified result starts with a short computed summary (11/108 vs 0/107; hypothetical Strike then Guard 3/88 vs 0/79), and the existing table regions get a visible swipe/arrow-key cue at 560px and below.
+- **Errors:** 404, offline and wrong-schema samples give specific statuses and clear the result; a slow sample cannot overwrite a newer upload.
+- **Tests:** `tests/powerforge-talos-sample.test.mjs` and `tests/talos-sample.browser.cjs` (syntax-checked here; Playwright is not installed in this environment). Acceptance notes in `.kiro/specs/powerforge/talos-sample.md`. Cache moved to `powerforge-judge-gap-v1`.
+- **Model:** Claude Opus 5.5. No push, deploy, PR, dependency, API or network lookup.
+
 ## Talos three-citation sensitivity check · December 2, 2026
 
 Claude Opus 5.5 added a read-only three-citation sensitivity check to the Talos Evidence Archive in a fresh worktree from `bb30af21016fcf074fde4783ad0dbb6397f9fae6`.

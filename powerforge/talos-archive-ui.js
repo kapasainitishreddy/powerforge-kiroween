@@ -1,5 +1,7 @@
 /** Talos Evidence Archive UI: read-only receipt verification. No storage,
- * case, battle or conclusion access. */
+ * case, battle or conclusion access. The bundled sample receipt is a copy of
+ * the canonical test fixture and goes through exactly the same verifier and
+ * sensitivity computation as an uploaded file. */
 import {verifyTalosReceipt,MAX_RECEIPT_BYTES} from './talos-archive.js';
 import {citationSensitivity} from './talos-sensitivity.js';
 import {escapeHtml,download} from '../shared/common.js';
@@ -7,6 +9,11 @@ import {escapeHtml,download} from '../shared/common.js';
 const byId=id=>document.getElementById(id);
 /** The last receipt that reproduced the simulation; cleared on every upload. */
 let verifiedReceipt=null;
+/** Bumped by every upload or sample request so a slower earlier read cannot
+ * overwrite a newer result. */
+let generation=0;
+const SAMPLE_URL=new URL('samples/talos-bell-inquest-sample.json',import.meta.url);
+const SCROLL_CUE='<p class="talos-scroll-cue">Wide table: swipe sideways, or focus it and use the arrow keys, to see every column.</p>';
 const signed=n=>(n>0?'+':n<0?'\u2212':'')+Math.abs(n);
 
 function sensitivityRows(block){
@@ -21,7 +28,7 @@ function sensitivityRows(block){
  return head+rest;
 }
 function sensitivityTable(block,label,caption){
- return '<div class="talos-table-wrap" role="region" aria-label="'+label+'" tabindex="0"><table><caption>'+caption+'</caption><thead><tr><th scope="col">Conclusion</th><th scope="col">Evidence gate</th><th scope="col">Guard grant</th><th scope="col">Post-strike shield</th><th scope="col">Post-strike health</th><th scope="col">Foe health</th><th scope="col">Contrast with original</th></tr></thead><tbody>'+sensitivityRows(block)+'</tbody></table></div>';
+ return SCROLL_CUE+'<div class="talos-table-wrap" role="region" aria-label="'+label+'" tabindex="0"><table><caption>'+caption+'</caption><thead><tr><th scope="col">Conclusion</th><th scope="col">Evidence gate</th><th scope="col">Guard grant</th><th scope="col">Post-strike shield</th><th scope="col">Post-strike health</th><th scope="col">Foe health</th><th scope="col">Contrast with original</th></tr></thead><tbody>'+sensitivityRows(block)+'</tbody></table></div>';
 }
 function disabledNote(block){
  const all=block.omissions.every(o=>o.ward==='disabled');
@@ -67,16 +74,32 @@ function toggleSensitivity(){
  });
 }
 
-function renderVerified(receipt){
+const outcomeText=o=>'shield '+o.shield+', health '+o.hp+' / '+o.maxHp;
+/** Short visible summary computed from the same sensitivity report as the
+ * detailed tables, so phone readers see the outcomes without scrolling. */
+function computedSummary(receipt){
+ const computed=citationSensitivity(receipt);
+ if(!computed.ok)return '<p class="talos-unavailable" role="note"><strong>Summary unavailable.</strong> '+escapeHtml(computed.error)+'</p>';
+ const rec=computed.report.recorded,h=computed.report.hypothetical;
+ const allDisabled=rec.omissions.every(o=>o.ward==='disabled');
+ const items=['<li><strong>Recorded Guard, turn '+rec.turn+':</strong> all three citations '+outcomeText(rec.original)+'; '+(allDisabled?'without the conclusion or with any one citation removed':'without the conclusion')+' '+outcomeText(rec.withoutConclusion)+'.</li>'];
+ if(h.available&&!h.sameAsRecorded)items.push('<li><strong>Hypothetical Strike, then Guard, turn '+h.turn+':</strong> all three citations '+outcomeText(h.original)+'; without the conclusion '+outcomeText(h.withoutConclusion)+'.</li>');
+ else if(!h.available)items.push('<li><strong>Hypothetical Strike, then Guard:</strong> unavailable. '+escapeHtml(h.reason)+'</li>');
+ return '<section class="talos-summary" aria-labelledby="talosSummaryHeading"><h3 id="talosSummaryHeading">Computed result</h3><ul>'+items.join('')+'</ul></section>';
+}
+
+function renderVerified(receipt,source='file'){
+ const sampleNote=source==='sample'?'<p class="talos-sample-note" role="note"><strong>Sample receipt.</strong> This is the repository\u2019s canonical Bell Inquest fixture, checked by the same verifier and sensitivity computation as an uploaded file. Nothing was saved, and your case and tale saves are unchanged.</p>':'';
  const effect=receipt.inputs.withEvidence.evidence;
  const citations=effect.evidence.map(e=>`<li>${e.id} · ${escapeHtml(e.witness)} · ${escapeHtml(e.place)} · ${e.hour}:00 · “${escapeHtml(e.claim)}” · ${e.signed?'signed':'unsigned'}</li>`).join('');
  const withRow=receipt.outcomes.withEvidence,withoutRow=receipt.outcomes.withoutEvidence;
  byId('talosResult').innerHTML=`
   <div class="talos-verdict"><strong>Reproduces this simulation.</strong> The receipt's replay inputs, evidence and outcomes match the canonical Bell Inquest computation.</div>
+  ${sampleNote}${computedSummary(receipt)}
   <section aria-labelledby="talosEvidenceHeading"><h3 id="talosEvidenceHeading">Canonical evidence citations</h3><ul>${citations}</ul></section>
   <section aria-labelledby="talosInputsHeading"><h3 id="talosInputsHeading">Replay inputs</h3><p>${escapeHtml(receipt.inputs.baseline.config.formA)} × ${escapeHtml(receipt.inputs.baseline.config.formB)} · ${escapeHtml(receipt.inputs.baseline.config.arena)} · ${escapeHtml(receipt.inputs.baseline.config.foe)} · rules ${receipt.inputs.baseline.rules} · actions ${receipt.inputs.baseline.actions.map(escapeHtml).join(', ')} · first Guard at action ${receipt.evidence.actionIndex+1} (turn ${receipt.evidence.turn}).</p></section>
   <section aria-labelledby="talosResultsHeading"><h3 id="talosResultsHeading">Post-Guard results</h3>
-   <div class="talos-table-wrap" role="region" aria-label="Post-Guard results" tabindex="0"><table><caption>Same encounter, loadout and action prefix. The +${receipt.evidence.wardGrant} ward grant is a rule input; post-strike shield and health are outcomes after the same enemy response.</caption><thead><tr><th scope="col">Testimony</th><th scope="col">Ward grant</th><th scope="col">Post-strike shield</th><th scope="col">Post-strike health</th><th scope="col">Energy</th><th scope="col">Foe health</th></tr></thead><tbody>
+   ${SCROLL_CUE}<div class="talos-table-wrap" role="region" aria-label="Post-Guard results" tabindex="0"><table><caption>Same encounter, loadout and action prefix. The +${receipt.evidence.wardGrant} ward grant is a rule input; post-strike shield and health are outcomes after the same enemy response.</caption><thead><tr><th scope="col">Testimony</th><th scope="col">Ward grant</th><th scope="col">Post-strike shield</th><th scope="col">Post-strike health</th><th scope="col">Energy</th><th scope="col">Foe health</th></tr></thead><tbody>
     <tr><th scope="row">With validated conclusion</th><td>+${receipt.evidence.wardGrant} shield</td><td>${withRow.shield}</td><td>${withRow.hp} / ${withRow.maxHp}</td><td>${withRow.mana}</td><td>${withRow.enemyHp} / ${withRow.enemyMax}</td></tr>
     <tr><th scope="row">Without conclusion</th><td>none</td><td>${withoutRow.shield}</td><td>${withoutRow.hp} / ${withoutRow.maxHp}</td><td>${withoutRow.mana}</td><td>${withoutRow.enemyHp} / ${withoutRow.enemyMax}</td></tr>
    </tbody></table></div>
@@ -88,22 +111,59 @@ function renderVerified(receipt){
  byId('talosSensitivityRun').addEventListener('click',toggleSensitivity);
 }
 
+function begin(message){
+ generation+=1;
+ verifiedReceipt=null;
+ const result=byId('talosResult');
+ result.replaceChildren();
+ if(message!=null)byId('talosStatus').textContent=message;
+ return generation;
+}
+function showReceipt(text,source){
+ const status=byId('talosStatus');
+ const verified=verifyTalosReceipt(text);
+ if(!verified.ok){status.textContent=(source==='sample'?'Sample rejected: ':'Rejected: ')+verified.error;return;}
+ verifiedReceipt=verified.receipt;
+ renderVerified(verified.receipt,source);
+ status.textContent=source==='sample'?'Sample receipt reproduces this simulation.':'Reproduces this simulation.';
+}
+/** Load the bundled sample (same origin, relative to this module, so it also
+ * works under the GitHub Pages project base) and verify it like an upload. */
+async function openSample(){
+ const gen=begin('Loading the verified sample receipt\u2026');
+ let text;
+ try{
+  const response=await fetch(SAMPLE_URL);
+  if(!response.ok)throw new Error('HTTP '+response.status);
+  text=await response.text();
+ }catch(error){
+  if(gen===generation)byId('talosStatus').textContent='Sample unavailable: the sample receipt could not be loaded ('+(error.message||'unknown error')+'). You can still choose a receipt file.';
+  return;
+ }
+ if(gen===generation)showReceipt(text,'sample');
+}
+
+byId('talosSampleOpen').addEventListener('click',openSample);
+// Same-page links to #talosSample (e.g. the evidence-journey card) open the
+// sample explicitly, even when the hash is already #talosSample.
+document.addEventListener('click',event=>{
+ const link=event.target?.closest?.('a[href]');
+ if(link&&link.hash==='#talosSample'&&link.pathname===location.pathname&&link.search===location.search)openSample();
+});
+// Deep link: tales.html#talosSample opens the sample on arrival.
+if(globalThis.location?.hash==='#talosSample')openSample();
+
 byId('talosFile').addEventListener('change',async event=>{
  const file=event.target.files[0];
- const status=byId('talosStatus'),result=byId('talosResult');
- result.replaceChildren();
- verifiedReceipt=null;
- if(!file)return;
- status.textContent='Checking receipt…';
+ const status=byId('talosStatus');
+ if(!file){begin(null);return;}
+ const gen=begin('Checking receipt\u2026');
  try{
   if(file.size>MAX_RECEIPT_BYTES)throw new Error('Receipt is larger than the 16 KB limit.');
-  const verified=verifyTalosReceipt(await file.text());
-  if(!verified.ok){status.textContent='Rejected: '+verified.error;return;}
-  verifiedReceipt=verified.receipt;
-  renderVerified(verified.receipt);
-  status.textContent='Reproduces this simulation.';
+  const text=await file.text();
+  if(gen===generation)showReceipt(text,'file');
  }catch(error){
-  status.textContent='Rejected: '+error.message;
+  if(gen===generation)status.textContent='Rejected: '+error.message;
  }finally{
   event.target.value='';
  }
