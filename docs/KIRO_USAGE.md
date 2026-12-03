@@ -1,5 +1,15 @@
 # How PowerForge used Kiro
 
+## Case restore ordering and worker-reply race · December 2, 2026
+
+Chromium verified the actual case transfer and quota-failure behavior. Two follow-ups were then reproduced and fixed.
+
+- **Confirmation in the quota regression:** `tests/case-backup.browser.cjs` now accepts the deliberate replacement dialog immediately before importing over the one-question case, so the test reaches the storage-failure assertion instead of timing out.
+- **Worker reply race:** a genuine SQLite results message was delayed 1500 ms, Ask was clicked, and a valid empty backup was imported. The restored 0/7 UI was then overwritten by the stale result. Fix: `case-ui.js` assigns a per-query ID, `case-worker.js` echoes it, and a successful restore records `restoreBoundary=querySeq`. Results with IDs at or below that boundary are ignored; queries issued after the restore still apply. Rejected or cancelled imports do not move the boundary, so pending results are left alone.
+- **Checks:** `npm test` 202 passing (11 suites); `npm run build` passes; `git diff --check` from both `309c029` and `5b95a1f` passes. The browser regression delays a real worker result across a successful restore and a rejected import. Cache moved to `powerforge-case-restore-race-v1`.
+- **Commit:** [2688554](https://github.com/kapasainitishreddy/powerforge-kiroween/commit/2688554fb98b0517b9ab26761ccb4e0604ccc5b9). No push, deploy, publish or PR.
+- **Kiro estimate (assistant judgment, not metered):** one focused race/test-correction loop. Exact credit use is not exposed and is not claimed.
+
 ## Durable case restore · December 2, 2026
 
 Chromium reproduced a durability bug: rejecting only `localStorage.setItem('kiroween.powerforge.case.v1')` while importing a completed case over a one-question case made the UI claim success, but reload kept the old case. The import had assigned `log`, called a `save()` that swallowed errors, then rendered success.
