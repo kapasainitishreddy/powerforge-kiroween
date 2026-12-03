@@ -88,9 +88,12 @@ function waitForServer(url,child){
     assert.equal(await cue.isVisible(),true,'scroll cue visible on phones');
     const region=page.locator('#talosResult .talos-table-wrap[role="region"]').first();
     await region.focus();
+    const regionHandle=await region.elementHandle();
+    assert.ok(regionHandle,'scroll region exists');
+    await page.waitForFunction(el=>el===document.activeElement,regionHandle,{timeout:2000});
     await page.keyboard.press('ArrowRight');
     await page.keyboard.press('ArrowRight');
-    assert.ok(await region.evaluate(el=>el.scrollWidth>el.clientWidth&&el.scrollLeft>0),'focused table region scrolls by keyboard');
+    await page.waitForFunction(el=>el.scrollWidth>el.clientWidth&&el.scrollLeft>0,regionHandle,{timeout:2000});
     // Keyboard-operable sample button.
     await page.locator('#talosSampleOpen').focus();
     await page.keyboard.press('Enter');
