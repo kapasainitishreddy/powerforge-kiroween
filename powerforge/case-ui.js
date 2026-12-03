@@ -82,7 +82,19 @@ $('caseSuggest').onclick=()=>{const s=suggestQuestion(log);if(!s){$('caseStatus'
 $('caseForm').onsubmit=e=>{e.preventDefault();const id=++querySeq;worker?.postMessage({type:'query',id,name:$('caseQuery').value,value:$('caseValue').value});};
 $('accuseForm').onsubmit=e=>{e.preventDefault();const r=accuse(log,[$('acc1').value,$('acc2').value,$('acc3').value]);if(r.ok){log=r.log;save();renderLog();$('accuseStatus').textContent='The case holds. ✓';}else $('accuseStatus').textContent=r.error;};
 $('culpritForm').onsubmit=e=>{e.preventDefault();const r=accuse(log,[$('cul1').value,$('cul2').value,$('cul3').value],2);if(r.ok){log=r.log;save();renderLog();$('culpritStatus').textContent='Warden Pell. The case holds. ✓';}else $('culpritStatus').textContent=r.error;};
-$('logReset').onclick=()=>{log=emptyLog();save();renderLog();$('accuseStatus').textContent='';$('culpritStatus').textContent='';$('caseResults').replaceChildren();$('caseShow').hidden=true;$('caseConclusionStatus').textContent='';};
+$('logReset').onclick=()=>{
+ const hasProgress=log.found.length>0||log.queries>0||log.solved||log.culprit;
+ if(hasProgress&&!confirm('Clear this case log? Export a backup first if you want to keep it.'))return;
+ const fresh=emptyLog();
+ if(!storeLog(fresh)){
+  $('backupStatus').textContent='Clear failed: this browser could not save the empty case. Your case is unchanged.';
+  return;
+ }
+ restoreBoundary=querySeq;
+ log=fresh;renderLog();
+ $('accuseStatus').textContent='';$('culpritStatus').textContent='';$('caseResults').replaceChildren();$('caseShow').hidden=true;$('caseConclusionStatus').textContent='';
+ $('backupStatus').textContent='Case log cleared.';
+};
 $('acc1').oninput=updateAccusationFeedback;$('acc2').oninput=updateAccusationFeedback;$('acc3').oninput=updateAccusationFeedback;
 $('cul1').oninput=updateCulpritFeedback;$('cul2').oninput=updateCulpritFeedback;$('cul3').oninput=updateCulpritFeedback;
 $('caseUseConclusion').onclick=()=>{

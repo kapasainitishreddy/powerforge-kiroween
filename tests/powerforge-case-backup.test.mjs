@@ -71,4 +71,9 @@ test('the case page exposes accessible export/import controls and a live status'
  const worker=readFileSync(new URL('../powerforge/case-worker.js',import.meta.url),'utf8');
  assert.ok(worker.includes('id:data.id'));
  assert.ok(!importHandler.includes('CASE_EFFECT_KEY'),'import never sets the Forge Tales effect');
+ const resetHandler=js.slice(js.indexOf("$('logReset')"));
+ assert.ok(resetHandler.includes('confirm('),'clear asks for confirmation when progress exists');
+ assert.ok(resetHandler.includes('storeLog(fresh)'),'clear persists the empty log first');
+ assert.ok(resetHandler.indexOf('storeLog(fresh)')<resetHandler.indexOf('log=fresh'),'clear persists before changing UI');
+ assert.ok(resetHandler.includes('restoreBoundary=querySeq'),'clear invalidates pending queries');
 });

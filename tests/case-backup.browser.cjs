@@ -213,6 +213,61 @@ async function solveBoth(page){
     await pageD.waitForTimeout(1800);
     assert.match(await pageD.locator('#logSummary').innerText(),/in 2 questions/,'rejected import leaves pending results alone');
     await contextD.close();
+
+    // Clear log transaction: cancel, write failure, then a successful clear
+    // with a delayed pre-clear query that must not repopulate the case.
+    const contextE=await browser.newContext({viewport:{width:390,height:960},acceptDownloads:true});
+    const pageE=await contextE.newPage();
+    await pageE.addInitScript(()=>{
+     const RealWorker=window.Worker;
+     window.__delayResults=false;
+     window.Worker=class extends RealWorker{
+      constructor(...args){
+       super(...args);
+       let handler=null;
+       Object.defineProperty(this,'onmessage',{configurable:true,get:()=>handler,set:fn=>{handler=fn;}});
+       this.addEventListener('message',event=>{
+        if(window.__delayResults&&event.data&&event.data.type==='results')setTimeout(()=>{try{handler?.call(this,event);}catch{}},1500);
+        else handler?.call(this,event);
+       });
+      }
+     };
+    });
+    await pageE.goto(base+'/powerforge/case.html');
+    await pageE.waitForFunction(()=>document.querySelector('#caseAsk').disabled===false);
+    await pageE.click('#caseSuggest');
+    await pageE.click('#caseAsk');
+    await pageE.waitForFunction(()=>document.querySelector('#logSummary').textContent.includes('in 1 questions'));
+    const beforeClear=await pageE.evaluate(()=>localStorage.getItem('kiroween.powerforge.case.v1'));
+    pageE.once('dialog',dialog=>dialog.dismiss());
+    await pageE.click('#logReset');
+    assert.match(await pageE.locator('#logSummary').innerText(),/4 of 7 facts found in 1 questions/,'cancel keeps the UI');
+    assert.equal(await pageE.evaluate(()=>localStorage.getItem('kiroween.powerforge.case.v1')),beforeClear,'cancel keeps storage');
+    await pageE.evaluate(key=>{
+     window.__origSetItem=Storage.prototype.setItem;
+     Storage.prototype.setItem=function(k,v){if(k===key)throw new DOMException('QuotaExceededError','QuotaExceededError');return window.__origSetItem.call(this,k,v);};
+    },'kiroween.powerforge.case.v1');
+    pageE.once('dialog',dialog=>dialog.accept());
+    await pageE.click('#logReset');
+    await pageE.waitForFunction(()=>document.querySelector('#backupStatus').textContent.includes('Clear failed'));
+    assert.match(await pageE.locator('#logSummary').innerText(),/4 of 7 facts found in 1 questions/,'failed clear keeps the UI');
+    assert.equal(await pageE.evaluate(()=>localStorage.getItem('kiroween.powerforge.case.v1')),beforeClear,'failed clear keeps storage');
+    await pageE.evaluate(()=>{Storage.prototype.setItem=window.__origSetItem;delete window.__origSetItem;});
+    await pageE.evaluate(()=>{window.__delayResults=true;});
+    await pageE.click('#caseSuggest');
+    await pageE.click('#caseAsk');
+    pageE.once('dialog',dialog=>dialog.accept());
+    await pageE.click('#logReset');
+    await pageE.waitForFunction(()=>document.querySelector('#backupStatus').textContent.includes('Case log cleared'));
+    assert.match(await pageE.locator('#logSummary').innerText(),/0 of 7 facts found in 0 questions/);
+    assert.equal(await pageE.evaluate(()=>JSON.parse(localStorage.getItem('kiroween.powerforge.case.v1')).found.length),0);
+    assert.equal(await pageE.evaluate(()=>localStorage.getItem('kiroween.powerforge.caseEffect.v1')),null,'clear does not touch Forge Tales');
+    await pageE.waitForTimeout(1800);
+    assert.match(await pageE.locator('#logSummary').innerText(),/0 of 7 facts found in 0 questions/,'a pre-clear query cannot repopulate the case');
+    await pageE.reload();
+    await pageE.waitForFunction(()=>document.querySelector('#caseAsk').disabled===false);
+    assert.match(await pageE.locator('#logSummary').innerText(),/0 of 7 facts found in 0 questions/,'the cleared case stays cleared after reload');
+    await contextE.close();
    }finally{
     await browser.close();
    }
