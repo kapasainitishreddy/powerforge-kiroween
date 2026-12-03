@@ -39,7 +39,7 @@ test('the archive exposes an accessible sample control and the journey card link
 
 test('the offline cache carries the sample and the current cache key',()=>{
  const sw=read('service-worker.js');
- assert.ok(sw.includes('const CACHE="powerforge-judge-gap-v1"'));
+ assert.ok(sw.includes('const CACHE="powerforge-talos-workbench-v1"'));
  assert.ok(sw.includes('"'+SAMPLE+'"'));
 });
 

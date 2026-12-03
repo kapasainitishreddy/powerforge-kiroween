@@ -3,7 +3,7 @@
  * the canonical test fixture and goes through exactly the same verifier and
  * sensitivity computation as an uploaded file. */
 import {verifyTalosReceipt,MAX_RECEIPT_BYTES} from './talos-archive.js';
-import {citationSensitivity} from './talos-sensitivity.js';
+import {citationSensitivity,workbenchComparison,WORKBENCH_DEFAULTS} from './talos-sensitivity.js';
 import {escapeHtml,download} from '../shared/common.js';
 
 const byId=id=>document.getElementById(id);
@@ -15,6 +15,7 @@ let generation=0;
 const SAMPLE_URL=new URL('samples/talos-bell-inquest-sample.json',import.meta.url);
 const SCROLL_CUE='<p class="talos-scroll-cue">Wide table: swipe sideways, or focus it and use the arrow keys, to see every column.</p>';
 const signed=n=>(n>0?'+':n<0?'\u2212':'')+Math.abs(n);
+const TREATMENT_IDS={full:'talosTreatmentFull','EV-05':'talosTreatmentEV05','EV-06':'talosTreatmentEV06','EV-07':'talosTreatmentEV07'};
 
 function sensitivityRows(block){
  const original=block.original;
@@ -66,12 +67,7 @@ function toggleSensitivity(){
  panel.hidden=false;
  button.setAttribute('aria-expanded','true');
  const report=byId('talosSensitivityReport');
- if(report)report.addEventListener('click',()=>{
-  const fresh=verifiedReceipt?citationSensitivity(verifiedReceipt):null;
-  if(!fresh?.ok){byId('talosStatus').textContent='Report unavailable: '+(fresh?.error||'open a verified receipt first.');return;}
-  download('powerforge-talos-sensitivity.json',fresh.report);
-  byId('talosStatus').textContent='Sensitivity report downloaded from the verified receipt.';
- });
+ if(report)report.addEventListener('click',downloadSensitivityReport);
 }
 
 const outcomeText=o=>'shield '+o.shield+', health '+o.hp+' / '+o.maxHp;
@@ -88,6 +84,128 @@ function computedSummary(receipt){
  return '<section class="talos-summary" aria-labelledby="talosSummaryHeading"><h3 id="talosSummaryHeading">Computed result</h3><ul>'+items.join('')+'</ul></section>';
 }
 
+function workbenchMarkup(receipt){
+ const recorded=receipt.inputs.baseline;
+ const turn=receipt.evidence.turn;
+ const actions=recorded.actions.map(escapeHtml).join(', ');
+ return `<section class="talos-workbench" id="talosWorkbench" aria-labelledby="talosWorkbenchHeading">
+ <span class="eyebrow">CONTROLLED EXPERIMENT / ONE CHANGE AT A TIME</span>
+ <h3 id="talosWorkbenchHeading">Controlled comparison workbench</h3>
+ <p>Talos had one vulnerable joint. Hold the loadout, arena, foe, rules and actions fixed, then change only the timing or one citation. Run the paired deterministic game simulation to see the actual post-strike shield and health.</p>
+ <form id="talosWorkbenchForm">
+  <div class="talos-workbench-controls">
+   <fieldset id="talosTimingField">
+    <legend>1. Timing (action prefix)</legend>
+    <label class="talos-choice" for="talosTimingRecorded"><input id="talosTimingRecorded" type="radio" name="talosTiming" value="recorded" checked> <span>Recorded Guard <span class="muted">(turn ${turn}; actions ${actions})</span></span></label>
+    <label class="talos-choice" for="talosTimingStrike"><input id="talosTimingStrike" type="radio" name="talosTiming" value="strike-guard"> <span>Hypothetical Strike → Guard <span class="muted">(turn 2; not played)</span></span></label>
+   </fieldset>
+   <fieldset id="talosTreatmentField">
+    <legend>2. Evidence treatment</legend>
+    <label class="talos-choice" for="talosTreatmentFull"><input id="talosTreatmentFull" type="radio" name="talosTreatment" value="full"> <span>All three citations <span class="muted">(EV-05, EV-06, EV-07; control)</span></span></label>
+    <label class="talos-choice" for="talosTreatmentEV05"><input id="talosTreatmentEV05" type="radio" name="talosTreatment" value="EV-05" checked> <span>Omit EV-05 <span class="muted">(cites EV-06, EV-07)</span></span></label>
+    <label class="talos-choice" for="talosTreatmentEV06"><input id="talosTreatmentEV06" type="radio" name="talosTreatment" value="EV-06"> <span>Omit EV-06 <span class="muted">(cites EV-05, EV-07)</span></span></label>
+    <label class="talos-choice" for="talosTreatmentEV07"><input id="talosTreatmentEV07" type="radio" name="talosTreatment" value="EV-07"> <span>Omit EV-07 <span class="muted">(cites EV-05, EV-06)</span></span></label>
+   </fieldset>
+  </div>
+  <div class="row">
+   <button class="btn secondary" id="talosWorkbenchRun" type="submit" aria-controls="talosWorkbenchResult">Run comparison</button>
+   <button class="btn ghost" id="talosWorkbenchReset" type="button">Reset lab inputs</button>
+  </div>
+ </form>
+ <p class="talos-workbench-status" id="talosWorkbenchStatus" role="status" aria-live="polite">Defaults: recorded Guard and omit EV-05. Change one control, then Run comparison.</p>
+ <div class="talos-workbench-result" id="talosWorkbenchResult" role="region" aria-label="Controlled comparison result" tabindex="-1" aria-live="polite"></div>
+ </section>`;
+}
+function selectedTiming(){
+ return byId('talosTimingStrike')?.checked?'strike-guard':'recorded';
+}
+function selectedTreatment(){
+ for(const [treatment,id] of Object.entries(TREATMENT_IDS))if(byId(id)?.checked)return treatment;
+ return 'full';
+}
+function setLabInputs(timing,treatment){
+ const recorded=byId('talosTimingRecorded'),strike=byId('talosTimingStrike');
+ if(recorded)recorded.checked=timing==='recorded';
+ if(strike)strike.checked=timing==='strike-guard';
+ for(const [value,id] of Object.entries(TREATMENT_IDS)){const input=byId(id);if(input)input.checked=value===treatment;}
+}
+function comparisonCard(label,ids,gate,ward,outcome){
+ return '<section class="talos-compare-card" aria-label="'+escapeHtml(label)+'"><h4>'+escapeHtml(label)+'</h4><p class="talos-compare-ids">'+escapeHtml(ids)+'</p><dl>'+
+  '<dt>Evidence gate</dt><dd>'+gate+'</dd>'+
+  '<dt>Ward grant</dt><dd>'+ward+'</dd>'+
+  '<dt>Post-strike shield</dt><dd>'+outcome.shield+'</dd>'+
+  '<dt>Post-strike health</dt><dd>'+outcome.hp+' / '+outcome.maxHp+'</dd>'+
+  '<dt>Energy</dt><dd>'+outcome.mana+'</dd>'+
+  '<dt>Foe health</dt><dd>'+outcome.enemyHp+' / '+outcome.enemyMax+'</dd>'+
+  '</dl></section>';
+}
+function renderWorkbenchResult(c){
+ if(!c.ok)return '<p class="talos-unavailable" role="alert"><strong>Unavailable.</strong> '+escapeHtml(c.error)+' No numbers are shown for this selection.</p>';
+ const full=c.control,t=c.treatment,o=t.outcome;
+ const label=t.omitted?'Without '+t.omitted+' (treatment)':'All three citations (control pair)';
+ const treatmentGate=t.gate.accepted?'Accepted':'Rejected: '+escapeHtml(t.gate.reason);
+ const cards=comparisonCard('Full evidence (control)',c.controlCited.join(', '),'Accepted',full.wardGrant>0?'+'+full.wardGrant+' shield':'none',full)
+  +comparisonCard(label,t.cited.join(', '),treatmentGate,o.wardGrant>0?'+'+o.wardGrant+' shield':'none (ward disabled)',o);
+ const delta=c.delta;
+ const deltaText=t.omitted
+  ? '<strong>Treatment − control:</strong> shield '+signed(delta.shield)+', health '+signed(delta.hp)+', energy '+signed(delta.mana)+', foe health '+signed(delta.enemyHp)+'.'
+  : 'Both runs used all three citations, so no input changed and every outcome matches.';
+ return '<div class="talos-compare-grid">'+cards+'</div>'+
+  '<p class="talos-compare-delta">'+deltaText+'</p>'+
+  '<section class="talos-held-fixed" aria-label="Held-fixed inputs"><h4>Held fixed across both runs</h4><dl class="talos-fixed-grid">'+
+  '<dt>Timing</dt><dd>'+escapeHtml(c.timingLabel)+(c.sameAsRecorded?'; this receipt already recorded Strike then Guard':'')+'; first Guard on turn '+c.turn+'</dd>'+
+  '<dt>Actions</dt><dd>'+c.actions.map(escapeHtml).join(', ')+'</dd>'+
+  '<dt>Loadout</dt><dd>'+escapeHtml(c.fixed.config.formA)+' × '+escapeHtml(c.fixed.config.formB)+'</dd>'+
+  '<dt>Arena / foe</dt><dd>'+escapeHtml(c.fixed.config.arena)+' / '+escapeHtml(c.fixed.config.foe)+'</dd>'+
+  '<dt>Rules</dt><dd>'+c.fixed.rules+'</dd>'+
+  '<dt>Seed / initial state</dt><dd>No random seed; identical deterministic opening state</dd>'+
+  '<dt>Evidence changed</dt><dd>'+(t.omitted?escapeHtml(t.omitted)+' removed':'none (control pair)')+'</dd>'+
+  '</dl><p class="muted">Same seed, loadout and actions across the pair: this is a deterministic game simulation, not a real-world trial.</p></section>'+
+  '<div class="row"><button class="btn ghost" id="talosWorkbenchReport" type="button">Download full sensitivity report</button></div>';
+}
+function runWorkbench(event){
+ event?.preventDefault?.();
+ const status=byId('talosWorkbenchStatus'),result=byId('talosWorkbenchResult');
+ if(!verifiedReceipt){status.textContent='Open a verified receipt first.';result.replaceChildren();return;}
+ const computed=citationSensitivity(verifiedReceipt);
+ const comparison=computed.ok
+  ? workbenchComparison(computed.report,{timing:selectedTiming(),treatment:selectedTreatment()})
+  : {ok:false,error:computed.error};
+ result.innerHTML=renderWorkbenchResult(comparison);
+ if(!comparison.ok){status.textContent='Comparison unavailable: '+comparison.error;return;}
+ const treatment=comparison.treatment.omitted?'without '+comparison.treatment.omitted:'all three citations';
+ const change=comparison.treatment.omitted?'only '+comparison.treatment.omitted+' removed':'no evidence change (control pair)';
+ status.textContent='Comparison ready: '+comparison.timingLabel+', '+treatment+'; '+change+'.';
+ const report=byId('talosWorkbenchReport');
+ if(report)report.addEventListener('click',downloadSensitivityReport);
+ if(typeof result.focus==='function')result.focus();
+}
+function workbenchChanged(){
+ const result=byId('talosWorkbenchResult');
+ if(result)result.replaceChildren();
+ const status=byId('talosWorkbenchStatus');
+ if(status)status.textContent='Controls changed. Run comparison to see the updated result.';
+}
+function resetWorkbench(){
+ setLabInputs(WORKBENCH_DEFAULTS.timing,WORKBENCH_DEFAULTS.treatment);
+ const result=byId('talosWorkbenchResult');
+ if(result)result.replaceChildren();
+ const status=byId('talosWorkbenchStatus');
+ if(status)status.textContent='Lab inputs reset to recorded Guard and omit EV-05.';
+}
+function wireWorkbench(){
+ setLabInputs(WORKBENCH_DEFAULTS.timing,WORKBENCH_DEFAULTS.treatment);
+ const form=byId('talosWorkbenchForm');
+ if(form){form.addEventListener('submit',runWorkbench);form.addEventListener('change',workbenchChanged);}
+ const reset=byId('talosWorkbenchReset');
+ if(reset)reset.addEventListener('click',resetWorkbench);
+}
+function downloadSensitivityReport(){
+ const fresh=verifiedReceipt?citationSensitivity(verifiedReceipt):null;
+ if(!fresh?.ok){byId('talosStatus').textContent='Report unavailable: '+(fresh?.error||'open a verified receipt first.');return;}
+ download('powerforge-talos-sensitivity.json',fresh.report);
+ byId('talosStatus').textContent='Sensitivity report downloaded from the verified receipt.';
+}
 function renderVerified(receipt,source='file'){
  const sampleNote=source==='sample'?'<p class="talos-sample-note" role="note"><strong>Sample receipt.</strong> This is the repository\u2019s canonical Bell Inquest fixture, checked by the same verifier and sensitivity computation as an uploaded file. Nothing was saved, and your case and tale saves are unchanged.</p>':'';
  const effect=receipt.inputs.withEvidence.evidence;
@@ -95,7 +213,7 @@ function renderVerified(receipt,source='file'){
  const withRow=receipt.outcomes.withEvidence,withoutRow=receipt.outcomes.withoutEvidence;
  byId('talosResult').innerHTML=`
   <div class="talos-verdict"><strong>Reproduces this simulation.</strong> The receipt's replay inputs, evidence and outcomes match the canonical Bell Inquest computation.</div>
-  ${sampleNote}${computedSummary(receipt)}
+  ${sampleNote}${workbenchMarkup(receipt)}${computedSummary(receipt)}
   <section aria-labelledby="talosEvidenceHeading"><h3 id="talosEvidenceHeading">Canonical evidence citations</h3><ul>${citations}</ul></section>
   <section aria-labelledby="talosInputsHeading"><h3 id="talosInputsHeading">Replay inputs</h3><p>${escapeHtml(receipt.inputs.baseline.config.formA)} × ${escapeHtml(receipt.inputs.baseline.config.formB)} · ${escapeHtml(receipt.inputs.baseline.config.arena)} · ${escapeHtml(receipt.inputs.baseline.config.foe)} · rules ${receipt.inputs.baseline.rules} · actions ${receipt.inputs.baseline.actions.map(escapeHtml).join(', ')} · first Guard at action ${receipt.evidence.actionIndex+1} (turn ${receipt.evidence.turn}).</p></section>
   <section aria-labelledby="talosResultsHeading"><h3 id="talosResultsHeading">Post-Guard results</h3>
@@ -109,6 +227,7 @@ function renderVerified(receipt,source='file'){
   <section class="talos-sensitivity" aria-labelledby="talosSensHeading"><h3 id="talosSensHeading">Three-citation sensitivity check</h3><p>Remove one citation at a time and pass the other two to the real case evidence gate and paired replay builder.</p><div class="row"><button class="btn secondary" id="talosSensitivityRun" type="button" aria-expanded="false" aria-controls="talosSensitivity">Run the three-citation check</button></div><div id="talosSensitivity" hidden></div></section>
   <p class="muted">This verifies only that the receipt reproduces the deterministic simulation. It does not verify real-world facts, identity, or that a person played the moves.</p>`;
  byId('talosSensitivityRun').addEventListener('click',toggleSensitivity);
+ wireWorkbench();
 }
 
 function begin(message){

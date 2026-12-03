@@ -14,6 +14,11 @@ import {replayBattle} from './model.js';
 export const SENSITIVITY_SCHEMA='powerforge-talos-sensitivity-v1';
 export const HYPOTHETICAL_PREFIX=['strike','guard'];
 export const RULE_LABEL='These are the game\u2019s rule requirements: the ward needs the full required source trail EV-05, EV-06 and EV-07. This is not a claim about real-world causality.';
+/** The controlled workbench changes one factor at a time. Defaults make the
+ * first Run comparison reveal a real gate rejection without extra setup. */
+export const WORKBENCH_DEFAULTS=Object.freeze({timing:'recorded',treatment:'EV-05'});
+export const WORKBENCH_TIMINGS=Object.freeze(['recorded','strike-guard']);
+export const WORKBENCH_TREATMENTS=Object.freeze(['full','EV-05','EV-06','EV-07']);
 
 const row=o=>({status:o.status,turn:o.turn,shield:o.shield,hp:o.hp,maxHp:o.maxHp,mana:o.mana,enemyHp:o.enemyHp,enemyMax:o.enemyMax,wardUsed:o.wardUsed,lastLog:o.log[0]});
 const contrast=(a,b)=>({shield:a.shield-b.shield,hp:a.hp-b.hp,mana:a.mana-b.mana,enemyHp:a.enemyHp-b.enemyHp});
@@ -86,5 +91,45 @@ export function citationSensitivity(input){
     'Game rule requirements only; not evidence of real-world causality, facts or identity.'
    ]
   }
+ };
+}
+/** Select one controlled comparison from an already computed sensitivity
+ * report. This is a selector, not a second simulation: every number comes from
+ * the real evidence gate and paired replay rows above. The only treatment is
+ * the full canonical conclusion or exactly one omitted citation. */
+export function workbenchComparison(report,{timing='recorded',treatment='full'}={}){
+ if(!report||report.schema!==SENSITIVITY_SCHEMA)return {ok:false,error:'Open a verified receipt before running the controlled comparison.'};
+ if(!WORKBENCH_TIMINGS.includes(timing))return {ok:false,error:'Choose recorded Guard or hypothetical Strike then Guard.'};
+ if(!WORKBENCH_TREATMENTS.includes(treatment))return {ok:false,error:'Choose all three citations or exactly one omission.'};
+ const block=timing==='recorded'?report.recorded:report.hypothetical;
+ if(!block)return {ok:false,error:'The selected timing is not available for this receipt.'};
+ if(!block.available)return {ok:false,error:block.reason,timing,unavailable:true};
+ const control=block.original;
+ let chosen,cited,gate,ward,omitted=null;
+ if(treatment==='full'){
+  chosen=control;cited=[...report.source.evidenceIds];gate={accepted:true,reason:null};ward=control.wardGrant>0?'granted':'none';
+ }else{
+  const row=block.omissions.find(o=>o.omitted===treatment);
+  if(!row)return {ok:false,error:'The selected citation is not part of this verified receipt.'};
+  chosen=row.outcome;cited=[...row.cited];gate={...row.gate};ward=row.ward;omitted=row.omitted;
+ }
+ return {
+  ok:true,
+  timing,
+  timingLabel:timing==='recorded'?'Recorded Guard':'Hypothetical Strike, then Guard',
+  sameAsRecorded:timing==='strike-guard'&&block.sameAsRecorded===true,
+  actions:[...block.actions],
+  turn:block.turn,
+  guardIndex:block.guardIndex,
+  fixed:{
+   rules:report.source.rules,
+   config:{...report.source.config},
+   randomSeed:null,
+   note:'Deterministic game simulation: no random seed; the same initial state, loadout, arena, foe, rules and actions are used in both runs.'
+  },
+  control:{...control},
+  controlCited:[...report.source.evidenceIds],
+  treatment:{id:treatment,omitted,cited,gate,ward,outcome:{...chosen}},
+  delta:{shield:chosen.shield-control.shield,hp:chosen.hp-control.hp,mana:chosen.mana-control.mana,enemyHp:chosen.enemyHp-control.enemyHp}
  };
 }

@@ -158,7 +158,7 @@ test('the archive UI reveals the check after verification and resets it on a new
 
 test('docs and cache record the sensitivity check',()=>{
  const sw=read('service-worker.js');
- assert.ok(sw.includes('powerforge-judge-gap-v1'));
+ assert.ok(sw.includes('powerforge-talos-workbench-v1'));
  assert.ok(sw.includes('"powerforge/talos-sensitivity.js"'));
  assert.ok(read('docs/KIRO_USAGE.md').includes('three-citation sensitivity'));
  assert.ok(read('README.md').includes('three-citation sensitivity'));

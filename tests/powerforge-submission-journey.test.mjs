@@ -48,6 +48,6 @@ test('Forge Lab distinguishes narrative evidence from controlled balance work',(
 
 test('the shipped cache is refreshed for the journey assets',()=>{
  const sw=read('service-worker.js');
- assert.ok(sw.includes('powerforge-judge-gap-v1'));
+ assert.ok(sw.includes('powerforge-talos-workbench-v1'));
  for(const file of ['powerforge/index.html','powerforge/case.html','powerforge/tales.html','powerforge/forge-lab.html','powerforge/polish.css','powerforge/tales.css','powerforge/forge-lab.css'])assert.ok(sw.includes(`"${file}"`),file);
 });

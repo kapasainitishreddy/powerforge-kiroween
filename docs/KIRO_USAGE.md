@@ -1,6 +1,17 @@
 # How PowerForge used Kiro
 # How PowerForge used Kiro
 
+## Talos controlled comparison workbench · December 3, 2026
+
+Amazon Ergo added a compact controlled experiment workbench to the Talos sample/receipt path in a fresh local branch from the exact `008635bbab7d7564b50ff8fcb3a5b9dd5000a7d8` baseline.
+
+- **Controlled comparison:** after a sample or uploaded receipt verifies, the workbench appears before the long tables. Choose recorded Guard or hypothetical Strike then Guard, choose all three citations or exactly one omission, then **Run comparison**. Full evidence and the chosen treatment sit side by side with the real gate decision, ward grant, post-strike shield, post-strike health, energy and foe health, plus the held-fixed deterministic opening state, loadout, arena, foe, rules and action prefix.
+- **No second implementation:** `workbenchComparison` only selects rows from the existing `citationSensitivity` report, which uses the real evidence gate and paired replay builder. The existing **Download sensitivity report** export is reused and recomputed from the verified receipt at click time.
+- **Accessibility and state:** native fieldset/legend radio groups, labelled controls, `role=status`, a focusable labelled result region and text gate outcomes. Changing one control clears the result; **Reset lab inputs** restores recorded Guard + omit EV-05; repeated runs replace it; rejected receipts remove the workbench and stale results. Cards stack at 390px and sit side by side on desktop, avoiding another wide table.
+- **Read-only:** the canonical receipt and source citations stay unchanged. The workbench makes no storage, case, conclusion, tale, battle or replay writes, including the direct `tales.html#talosSample` path.
+- **Tests:** `tests/powerforge-talos-workbench.test.mjs` covers both timing pairs, all three omission gates, fixed inputs, worksheet isolation and zero storage calls. `tests/talos-workbench.browser.cjs` covers 390px and desktop, keyboard, errors and the initialized-storage baseline (syntax-checked here; Playwright and browsers are absent in this sandbox, so it was not executed). Acceptance notes in `.kiro/specs/powerforge/talos-workbench.md`, including the NIST DOE matched-fixed-inputs citation. Cache moved to `powerforge-talos-workbench-v1`.
+- **Model:** Amazon Ergo. No push, deploy, PR, dependency install, new service or save migration.
+
 ## Talos verified sample receipt · December 2, 2026
 
 Claude Opus 5.5 closed a first-time-judge gap in a fresh worktree from the deployed `dfcc5648290da1a30f648888edb3dccf4dc6b2f2`.
