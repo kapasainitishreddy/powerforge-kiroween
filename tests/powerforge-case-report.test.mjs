@@ -55,3 +55,8 @@ test('the case page exposes a separate report control and status wiring',()=>{
  const js=readFileSync(new URL('../powerforge/case-ui.js',import.meta.url),'utf8');
  for(const token of ['caseReport(','CASE_REPORT_FILENAME',"'text/plain'"])assert.ok(js.includes(token),token);
 });
+test('the PowerForge theme keeps dark button text on the peach hover',()=>{
+ const css=readFileSync(new URL('../powerforge/polish.css',import.meta.url),'utf8');
+ assert.match(css,/\.btn\.secondary:hover:not\(:disabled\),\.btn\.ghost:hover:not\(:disabled\)\{[^}]*color:#201712/);
+ assert.ok(!/\.btn\.secondary:hover:not\(:disabled\)[^{]*\{[^}]*color:#e1e8ed/.test(css));
+});
