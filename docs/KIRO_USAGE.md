@@ -1,4 +1,16 @@
 # How PowerForge used Kiro
+# How PowerForge used Kiro
+
+## Final submission journey polish · December 2, 2026
+
+GPT 5.6 Sol clarified the first complete PowerForge journey in a fresh worktree from `320230709c46691876b3e156b170dc90a12628b9`. No simulation, evidence, storage, replay, worker or gating logic changed.
+
+- **Journey:** the home page now starts at `case.html#caseStart` and summarizes the four coupled steps: local SQLite case, exact Twine Glass route, one evidence-bearing Guard/Bell Inquest receipt, and fresh-browser Talos verification. The case conclusion card remains hidden behind both existing case stages and links to `tales.html#evidenceJourney` only as a next action; the explicit conclusion-save button remains required.
+- **Exact route cue:** Forge Tales names the bundled controls **Go down the stair**, **Take the glass road**, **Apply the Thirteenth Bell conclusion**, **Begin the fight**, **Guard (+energy)**, **Compare the two testimonies**, and **Download comparison receipt**, with links back to the real case and forward to `#talosArchive`.
+- **Audience and category:** Forge Lab now distinguishes the evidence case (one narrative consequence) from the fixed-policy balance matrix (designer/playtester experiment, no evidence unlock or optimality claim). README and `.kiro/specs/powerforge/submission-polish.md` explain the Frankenstein coupling, thirteenth-bell/crypt/bronze-guardian theme, and the writer/teacher/designer/playtester audience without adding product claims.
+- **Tests:** `tests/powerforge-submission-journey.test.mjs` pins anchors, actual story labels, purpose copy and cache version. `tests/submission-journey.browser.cjs` is the executable 390px route from the home link through real SQLite discovery, both conclusions, Glass route, one Guard, receipt download and Talos recomputation. It was syntax-checked here, not run in this environment.
+- **Checks:** `npm test` 231 passing (11 suites); `npm run build` passes; `node --check tests/submission-journey.browser.cjs` passes; `git diff --check` from the exact base passes; root and packaged READMEs match. Cache moved to `powerforge-submission-polish-v1`.
+- **Model:** GPT 5.6 Sol only. No push, deploy, publication, PR, message, external service or network lookup.
 
 ## Talos Evidence Archive · December 2, 2026
 

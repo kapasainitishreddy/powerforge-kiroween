@@ -6,10 +6,10 @@
 ## What does it do?
 Fantasy writers and players can create a chimera from two creature-inspired power sources, test it against a scripted enemy and inspect the consequences of each action. Necromancy, lightning, vampiric vitality, omen interrupts, shields and phasing have explicit resource costs and repeatable effects. Outcomes are based on rules **not** on arbitrary chatbot narration.
 
-**Audience:** fantasy and superpower enthusiasts, independent game designers, writers testing ability tradeoffs.
+**Audience:** fantasy readers and writers, teachers demonstrating evidence/provenance, and independent game designers or playtesters evaluating ability tradeoffs.
 
 ## Why Frankenstein?
-Mary Shelley's Creature raises questions about the responsibility of creation. This game uses the metaphor to join a research-linked creature codex, a **deterministic rule engine**, a visual battle arena, a controlled experiment table and replay-to-comic publishing. The meaningful integration-not mixing two monster names-is the intended category argument. Whether this counts as a Frankenstein entry is the judges' call; the four seams below run in one app and are checked by tests.
+Mary Shelley's Creature raises questions about the responsibility of creation. This game uses the metaphor to join a research-linked creature codex, a **deterministic rule engine**, a visual battle arena, a controlled experiment table and replay-to-comic publishing. The meaningful integration-not mixing two monster names-is the intended category argument. The recommended journey makes that coupling visible: local SQLite evidence authorizes one rule in a Twine 1 fight, deterministic replay produces a receipt, and a fresh archive recomputes it. Whether this counts as a Frankenstein entry is the judges' call; the seams below run in one app and are checked by tests.
 
 ## What was stitched together
 | Part | Technology | Where | Joined to the rest by |
@@ -22,6 +22,7 @@ Mary Shelley's Creature raises questions about the responsibility of creation. T
 | Balance challenge | A bounded structured challenge over the existing Forge Lab SQLite worker | `forge-lab-model.js`, `forge-lab-worker.js` | Fixed scenario, declared policies and explicit limits produce controlled pass/fail tradeoffs; qualifying rows reopen as verified replays and can be forked |
 | Expedition comic | Strict `powerforge-expedition-v1` replay to an offline comic | `expedition-comic.js` | All three Ashbound Road encounters, per-turn health, rest/press choices and jump links; art and source attribution stay in the offline file |
 | Bell Inquest | Paired deterministic replay of the same first Guard with and without the validated case conclusion | `bell-inquest.js` | Side-by-side testimony with the +12 ward grant separated from post-strike shield/health, exact evidence IDs and turn, and a reproducible JSON receipt |
+| Talos Evidence Archive | Read-only independent receipt recomputation | `talos-archive.js`, `tales.html#talosArchive` | A fresh browser rejects altered inputs/outcomes and reproduces the same simulation without touching case, story or battle saves |
 
 The point of the category argument is that these four seams run in one app and are checked by tests, not that two monster names were mixed.
 
@@ -30,6 +31,16 @@ The point of the category argument is that these four seams run in one app and a
 Open `powerforge/stitch-proof.html` on the local server to run two *real* cross-technology checks: Twine 1 story tags authorize a fight and consume its result, and a deterministic replay is converted to a quotation-linked, editorially gated Rebirth storyboard. Use `powerforge/forge-lab.html` for the SQLite/WebAssembly experiment-to-replay seam. The three seams carry four Node tests (story/combat bridge, provenance storyboard with editorial gate, fail-closed malformed input, replay determinism) and the replay-integrity seam is exercised in the browser by tests/browser_smoke.py and tests/independent_packages_browser.py. The browser smoke also clicks the story/combat and storyboard checks through the real page. The imported story is the original bundled format sample; no arbitrary Twine macros are executed.
 
 ## Try it
+
+### Recommended first journey: evidence changes one real turn
+1. On `/powerforge/`, choose **Start with The Thirteenth Bell evidence case**.
+2. Ask the local SQLite case file three suggested questions, cite the discovered facts and verify both conclusions. Choose **Use this conclusion in Forge Tales**, then **Open Forge Tales evidence journey**.
+3. Choose **Go down the stair**, **Take the glass road**, check the validated evidence option, choose **Begin the fight**, then use **Guard (+energy)** once.
+4. In Bell Inquest, compare the two testimonies and download the receipt. In a fresh browser, open Forge Tales and use **Talos Evidence Archive** to recompute it.
+
+This is the Frankenstein category proof in one route: SQLite witness discovery changes one deterministic Twine-authorized combat rule, then replay/provenance tooling makes the change independently inspectable. The Halloween theme is the thirteenth-bell investigation, crypt fight and bronze-guardian archive; the audience is writers, teachers, designers and playtesters who need an explainable consequence rather than generated narration.
+
+### Other workflows
 1. Open `/powerforge/`. Choose first and second creature power sources.
 2. Select the environment and **Forge creature**.
 3. Use **Strike**, **Guard**, the two source abilities or **Fuse**. Inspect mana, shields, enemy intent and the encounter chronicle.
