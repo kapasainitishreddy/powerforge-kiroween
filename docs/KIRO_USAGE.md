@@ -1,5 +1,16 @@
 # How PowerForge used Kiro
 
+## Cross-examine evidence · December 2, 2026
+
+Amazon Ergo added a small read-only investigation tool to The Thirteenth Bell case log.
+
+- **Behavior:** `crossExamine` in `case-model.js` validates both IDs against the canonical log, requires distinct discovered statements, and returns copies of the exact rows. Authored relationships exist only for EV-03/EV-05 (cut rope corroborated across signature status, no identity), EV-04/EV-05 (stair versus tower timing/locations) and EV-06/EV-07 (key access and sooty return as a lead, not a verdict). Every other pair gets a neutral reminder to compare times and sources. It never reveals undiscovered evidence, solves or mutates the case.
+- **UI:** native labelled selects and a Compare button in the Case Log, with responsive side-by-side cards and relationship text. At 390px the cards stack; the page does not overflow.
+- **Tests:** `tests/powerforge-cross-examine.test.mjs` (6 tests) covers the three authored pairs, neutral pairs, same/undiscovered/invalid IDs, read-only behavior and UI wiring. `tests/case-cross-examine.browser.cjs` uses real SQLite discovery at 390px, compares observed statements, checks neutral/authored relationships and confirms no case mutation.
+- **Checks:** `npm test` 214 passing (11 suites); `npm run build` passes; `node --check` on the changed modules and browser script passes; `git diff --check` from both `309c029` and `2f365cf` passes. Cache moved to `powerforge-cross-examine-v1`.
+- **Commit:** [56f4c37](https://github.com/kapasainitishreddy/powerforge-kiroween/commit/56f4c37f75c09de9aee6290f3f0f8abd69b8b64c). No push, deploy, publish or PR.
+- **Kiro estimate (assistant judgment, not metered):** one focused investigation-tool implementation, test and documentation loop. Exact credit use is not exposed and is not claimed.
+
 ## Shareable case report · December 2, 2026
 
 Amazon Ergo added a readable plain-text report for The Thirteenth Bell, separate from the JSON backup.
