@@ -1,5 +1,16 @@
 # How PowerForge used Kiro
 
+## Case evidence citation · December 2, 2026
+
+Amazon Ergo added a native, keyboard-operable way to cite discovered facts without retyping IDs, while keeping manual fields, validation and the existing SQLite path.
+
+- **Behavior:** `citeEvidence` in `case-model.js` is pure and validates the real log through `loadLog`. Each discovered row in `case-ui.js` has a native Cite button that fills the first empty field of the active stage (stage 2 once stage 1 is solved), announces success/duplicate/full through `citeStatus`, and never submits or overwrites. Only IDs already in the validated log can be cited; stored flags cannot bypass it. Focus stays on the button for multi-row keyboard selection.
+- **Presentation:** `case.css` keeps the controls readable at 390px, stacking the Cite button below the fact on narrow screens. Manual entry, duplicate checks and existing accusation validation are unchanged.
+- **Tests:** `tests/powerforge-case-cite.test.mjs` (3 tests) covers first-empty fill, no mutation, duplicate/full/unknown/not-in-log rejection and UI wiring. `tests/case-cite.browser.cjs` is the focused 390px acceptance: real SQLite suggestions, stage 1 and stage 2 citation through logged controls, duplicate/full rejection, no auto-submit, conclusion saved for Tales, and no horizontal overflow.
+- **Checks:** `npm test` 197 passing (11 suites); `npm run build` passes; `node --check` on the changed modules and browser script passes; `git diff --check 309c029..HEAD` passes. The service-worker cache moved to `powerforge-cite-evidence-v1`.
+- **Commit:** [2e3f41e](https://github.com/kapasainitishreddy/powerforge-kiroween/commit/2e3f41e53f95b4a1254a222cd2a106f0887acbc6). No push, deploy, publish or PR.
+- **Kiro estimate (assistant judgment, not metered):** one focused citation workflow, test and documentation loop. Exact credit use is not exposed and is not claimed.
+
 ## Bell Inquest selector correction · December 2, 2026
 
 Codex's real browser run of `008921368d981c584060921b00a85cd6ee448a29` found the Bell Inquest panel never appeared. Root cause: `tales-ui.js` imports `$` from `shared/common.js`, where it is `document.querySelector`, but the new calls passed bare IDs (`$('inquestPanel'`, `$('inquestCompare')`, `$('inquestReceipt')`, `$('inquestStatus')`, `$('inquestResult')`). Those are tag selectors, not ID lookups.
