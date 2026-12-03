@@ -59,8 +59,22 @@ These notes cover the three features added on `feature/chronicle-studio` after t
 ### Focused tests
 `tests/powerforge-expedition-comic.test.mjs` (6 tests) uses the checked-in full fixture, independently checks a turn state with `createBattle`/`act`, verifies rest choices, rejects tampered replays, checks all three encounters and jump anchors, and verifies offline attribution/art.
 
-## 6. Shareable case report
+## 7. Cross-examine two statements
 
+### Reproducible walkthrough
+1. Discover facts through the real SQLite questions in `powerforge/case.html`.
+2. In **Cross-examine two statements**, choose two discovered IDs and compare. The cards show the exact quote, witness, place, hour and signed status.
+3. EV-03 + EV-05 corroborates the cut rope without identifying a person; EV-04 + EV-05 contrasts the stair and tower; EV-06 + EV-07 links key access and the sooty return. Other pairs get a neutral reminder to compare times and sources.
+4. The comparison never changes the saved case or submits an accusation.
+
+### Actual design decisions
+- `crossExamine` in `case-model.js` validates both IDs against the canonical log, requires them to be discovered and distinct, and returns copies of the exact rows. Authored relationships exist only for the three real pairs above; all others are neutral.
+- The UI uses native labelled selects and a button, with responsive cards. It never calls `accuse`, writes storage or reveals undiscovered rows.
+
+### Focused tests
+`tests/powerforge-cross-examine.test.mjs` (6 tests) covers the three authored pairs, neutral pairs, same/undiscovered/invalid IDs, read-only behavior and UI wiring. `tests/case-cross-examine.browser.cjs` uses real SQLite discovery at 390px and confirms no case mutation.
+
+## 6. Shareable case report
 ### Reproducible walkthrough
 1. In `powerforge/case.html`, make progress (or solve both stages).
 2. Choose **Download case report**. The browser downloads a plain-text report separate from the JSON backup.
@@ -115,7 +129,7 @@ These notes cover the three features added on `feature/chronicle-studio` after t
 
 ## Verification log
 
-- `npm test`: 207 tests, 207 pass, 0 fail (11 suites).
+- `npm test`: 214 tests, 214 pass, 0 fail (11 suites).
 - `npm run build`: `Built PowerForge into public/`.
 - `node --check` on every new/modified module, including the exporter and browser script: pass.
 - Local HTTP cache check: 75 files, 0 failures; studio page 200.

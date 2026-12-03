@@ -1,4 +1,4 @@
-import {EVIDENCE,QUERIES,emptyLog,loadLog,recordQueryResult,accuse,suggestQuestion,sceneUnlocked,secondSceneUnlocked,timeline,citeEvidence,serializeCaseBackup,parseCaseBackup,CASE_BACKUP_MAX} from './case-model.js';
+import {EVIDENCE,QUERIES,emptyLog,loadLog,recordQueryResult,accuse,suggestQuestion,sceneUnlocked,secondSceneUnlocked,timeline,citeEvidence,crossExamine,serializeCaseBackup,parseCaseBackup,CASE_BACKUP_MAX} from './case-model.js';
 import {caseConclusion,CASE_EFFECT_KEY} from './case-effect.js';
 import {caseReport,CASE_REPORT_FILENAME} from './case-report.js';
 import {escapeHtml,download} from '../shared/common.js';const $=id=>document.getElementById(id),KEY='kiroween.powerforge.case.v1';
@@ -40,8 +40,25 @@ function citeRow(id){
  if(result.ok){$(fields[result.index]).value=result.slots[result.index];if(stage===2)updateCulpritFeedback();else updateAccusationFeedback();}
  $('citeStatus').textContent=result.message;
 }
+function renderCrossOptions(){
+ const a=$('crossA'),b=$('crossB'),previousA=a.value,previousB=b.value;
+ const placeholder=log.found.length?'<option value="">Choose…</option>':'<option value="">No discovered statements</option>';
+ const options=log.found.map(id=>`<option value="${id}">${id}</option>`).join('');
+ a.innerHTML=placeholder+options;b.innerHTML=placeholder+options;
+ if(log.found.includes(previousA))a.value=previousA;
+ if(log.found.includes(previousB))b.value=previousB;
+ $('crossCompare').disabled=log.found.length<2;
+}
+function renderCross(){
+ const result=crossExamine(log,$('crossA').value,$('crossB').value);
+ if(!result.ok){$('crossStatus').textContent=result.error;$('crossResult').replaceChildren();return;}
+ $('crossStatus').textContent='Comparison ready.';
+ const card=(label,e)=>`<article class="cross-card"><h4>${label} · ${e.id}</h4><p><strong>${escapeHtml(e.witness)}</strong> · ${escapeHtml(e.place)} · ${e.hour}:00</p><blockquote>“${escapeHtml(e.claim)}”</blockquote><p>${e.signed?'Signed':'Unsigned'} statement</p></article>`;
+ $('crossResult').innerHTML=`<div class="cross-grid">${card('First',result.first)}${card('Second',result.second)}</div><p class="cross-relationship">${escapeHtml(result.relationship)}</p>`;
+}
 function renderLog(){
  const stage1done=sceneUnlocked(log),stage2done=secondSceneUnlocked(log);
+ $('crossResult').replaceChildren();$('crossStatus').textContent='';
  $('logSummary').textContent=log.found.length+' of '+EVIDENCE.length+' facts found in '+log.queries+' questions.'+(log.solved?' Case solved.':'');
  $('logList').replaceChildren(...log.found.map(id=>{
   const e=EVIDENCE.find(x=>x.id===id),li=document.createElement('li'),text=document.createElement('span'),button=document.createElement('button');
@@ -60,6 +77,7 @@ function renderLog(){
  const effect=caseConclusion(log);$('caseConclusionCard').hidden=!effect;
  if(effect)$('caseConclusionText').textContent=effect.conclusion+' '+effect.evidenceIds.join(', ')+' · '+effect.mechanic;
  renderTimeline();
+ renderCrossOptions();
 }
 for(const [k,q] of Object.entries(QUERIES)){const o=document.createElement('option');o.value=k;o.textContent=q.label;$('caseQuery').append(o);}
 $('caseQuery').onchange=fillValues;fillValues();renderLog();
@@ -139,3 +157,4 @@ $('caseImport').addEventListener('change',async event=>{
   event.target.value='';
  }
 });
+$('crossCompare').onclick=renderCross;

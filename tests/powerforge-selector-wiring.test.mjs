@@ -52,7 +52,7 @@ test('the Forge Lab challenge controls are wired before the worker starts',()=>{
 
 test('the offline cache version changes so the corrected Forge Lab module is re-fetched',()=>{
  const sw=readFileSync('service-worker.js','utf8');
- assert.ok(sw.includes('powerforge-case-report-contrast-v1'));
+ assert.ok(sw.includes('powerforge-cross-examine-v1'));
  assert.ok(sw.includes('"powerforge/forge-lab-ui.js"'));
  assert.ok(sw.includes('"powerforge/forge-lab.html"'));
  assert.ok(sw.includes('"powerforge/bell-inquest.js"'));

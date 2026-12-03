@@ -104,3 +104,23 @@ export function parseCaseBackup(text){
  if(raw.culprit&&(!raw.solved||!SECOND_CLUES.every(id=>found.includes(id))))throw new Error('Case backup claims the second conclusion without its prerequisites.');
  return {schema:CASE_VERSION,found,queries:raw.queries,solved:raw.solved,culprit:raw.culprit};
 }
+/** Cross-examine two discovered statements. Read-only: it never changes the
+ * log, never accuses anyone and never reveals an undiscovered row. Authored
+ * relationships exist only for a few real pairs; every other pair gets a
+ * neutral instruction to compare times and sources. */
+const RELATIONSHIPS={
+ 'EV-03|EV-05':'The unsigned clerk and the signed sexton both describe the cut rope. This corroborates the cut, but it does not establish who made it.',
+ 'EV-04|EV-05':'Orsa places the ringer on the south stair while Dova reports another figure in the tower. Compare the timing and locations; this is not a verdict.',
+ 'EV-06|EV-07':'Brann’s account of the sooty return follows Imre’s key record. It is a lead for an accusation, not a verdict.'
+};
+const pairKey=(a,b)=>[a,b].sort().join('|');
+export function crossExamine(log,firstId,secondId){
+ const safe=loadLog(log);
+ const first=validateEvidenceId(firstId),second=validateEvidenceId(secondId);
+ if(!first.ok||!second.ok)return {ok:false,error:'Choose two discovered statements.'};
+ if(first.id===second.id)return {ok:false,error:'Choose two different statements.'};
+ if(!safe.found.includes(first.id)||!safe.found.includes(second.id))return {ok:false,error:'Both statements must be discovered in your log.'};
+ const a=EVIDENCE.find(e=>e.id===first.id),b=EVIDENCE.find(e=>e.id===second.id);
+ const relationship=RELATIONSHIPS[pairKey(first.id,second.id)]||'No authored relationship for this pair. Compare the times and sources; a shared hour is not proof.';
+ return {ok:true,first:{...a},second:{...b},relationship,authored:!!RELATIONSHIPS[pairKey(first.id,second.id)]};
+}
