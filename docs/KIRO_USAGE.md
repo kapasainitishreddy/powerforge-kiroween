@@ -1,5 +1,15 @@
 # How PowerForge used Kiro
 
+## Durable case restore · December 2, 2026
+
+Chromium reproduced a durability bug: rejecting only `localStorage.setItem('kiroween.powerforge.case.v1')` while importing a completed case over a one-question case made the UI claim success, but reload kept the old case. The import had assigned `log`, called a `save()` that swallowed errors, then rendered success.
+
+- **Fix:** `storeLog(value)` now writes the candidate, reads it back, and best-effort restores the previous value on failure. The import calls `storeLog(imported)` first and only assigns `log`, renders, and reports success after a verified write. On failure it reports `Import failed: this browser could not save the restored case.` and leaves the in-memory log, UI and saved case unchanged. Ordinary Ask/Cite/deduction still use `save()` with its existing warning behavior; only the import path is gated on durable persistence.
+- **Regression:** `tests/case-backup.browser.cjs` now rejects only the case-log write while importing a completed case over a one-question case, asserts the UI and saved case stay unchanged, restores storage and reloads to confirm the prior case remains. `tests/powerforge-case-backup.test.mjs` also asserts the persist-before-assign ordering and read-back verification.
+- **Checks:** `npm test` 202 passing (11 suites); `npm run build` passes; `git diff --check` from both `309c029` and `5b95a1f` passes. Cache moved to `powerforge-case-backup-durable-v1`.
+- **Commit:** [c618bd3](https://github.com/kapasainitishreddy/powerforge-kiroween/commit/c618bd35e8142b45551b63a371e191541d5ec2e1). No push, deploy, publish or PR.
+- **Kiro estimate (assistant judgment, not metered):** one focused durability fix and regression loop. Exact credit use is not exposed and is not claimed.
+
 ## Portable case log backup · December 2, 2026
 
 Amazon Ergo added a small, versioned case-log backup so a player can move progress to another browser without moving the Forge Tales conclusion.
